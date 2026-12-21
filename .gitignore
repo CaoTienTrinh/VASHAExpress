@@ -1,0 +1,35 @@
+# Python & Virtual Environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment Secrets (NEVER commit real .env)
+.env
+.env.local
+.env.*.local
+
+# Jupyter Notebook Checkpoints
+.ipynb_checkpoints/
+
+# Large Data, Raw Storage, Warehouse & Outputs (Phase 1 §9 & dataengineer-docs.md)
+data/
+dataengineer/data/
+*.parquet
+*.duckdb
+*.duckdb.wal
+*.pkl
+*.pkl.xz
+*.zip
+*.tar.gz
+
+# Logs & OS Artifacts
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,30 @@
+# =============================================================================
+# Docker Compose — PostgreSQL 19 Data Warehouse cho hệ thống VASHAExpress
+# Lệnh khởi động: docker compose up -d
+# Lệnh tắt:       docker compose down
+# =============================================================================
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    container_name: vashaexpress-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-vashaexpress}
+      TZ: Asia/Shanghai
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Từ PostgreSQL 18+ (bao gồm 19), Docker mount volume tại /var/lib/postgresql
+      - vashaexpress_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-vashaexpress}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  vashaexpress_pgdata:
+    name: vashaexpress_pgdata

@@ -1,0 +1,24 @@
+table_name: "weather_data"
+target_schema: "source_external"
+primary_key: ["city_std", "obs_time"]
+
+raw_required_columns:
+  - "city_std"
+  - "obs_time"
+  - "temperature_c"
+  - "humidity_pct"
+  - "precipitation_mm"
+  - "wind_speed_kmh"
+
+target_columns:
+  city_std: {dtype: "string", nullable: false, description: "Tên thành phố chuẩn hóa (K5)"}
+  obs_time: {dtype: "timestamp", nullable: false, description: "Mốc giờ quan sát thời tiết"}
+  ds: {dtype: "string", nullable: false, description: "Phân vùng ngày MMDD để liên kết tùy chọn với LaDe"}
+  obs_hour: {dtype: "int64", nullable: false, description: "Giờ trong ngày (0..23)"}
+  temperature_c: {dtype: "float64", nullable: false, unit: "celsius"}
+  humidity_pct: {dtype: "float64", nullable: true, nullable_by_design: true, unit: "percent"}
+  precipitation_mm: {dtype: "float64", nullable: false, unit: "mm"}
+  wind_speed_kmh: {dtype: "float64", nullable: true, nullable_by_design: true, unit: "km/h"}
+  is_rainy: {dtype: "bool", nullable: false, description: "Cờ có mưa (precipitation_mm > 0)"}
+  batch_id: {dtype: "string", nullable: false}
+  source_name: {dtype: "string", nullable: false}

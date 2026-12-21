@@ -1,0 +1,29 @@
+source_name: "openstreetmap"
+batch_fail_threshold: 0.05
+
+cleaning:
+  geographic_data:
+    required_columns:
+      - "osm_type"
+      - "osm_id"
+      - "city_std"
+      - "latitude"
+      - "longitude"
+      - "category"
+    nullable_by_design:
+      - "place_name"
+      - "subcategory"
+    numeric_columns:
+      - "osm_id"
+      - "latitude"
+      - "longitude"
+    dedup_key_columns: ["osm_type", "osm_id"]
+    dedup_order_by: null
+    coord_zero_check: ["longitude", "latitude"]
+
+validation:
+  coordinate_bounds:
+    lng_min: 70.0
+    lng_max: 140.0
+    lat_min: 15.0
+    lat_max: 55.0

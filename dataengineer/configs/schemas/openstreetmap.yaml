@@ -1,0 +1,24 @@
+table_name: "geographic_data"
+target_schema: "source_external"
+primary_key: ["osm_type", "osm_id"]
+crs: "EPSG:4326"
+
+raw_required_columns:
+  - "osm_type"
+  - "osm_id"
+  - "city_std"
+  - "latitude"
+  - "longitude"
+  - "category"
+
+target_columns:
+  osm_type: {dtype: "string", nullable: false, description: "Loại đối tượng OSM (node, way, relation)"}
+  osm_id: {dtype: "int64", nullable: false, description: "Mã định danh OSM (ghép với osm_type làm PK chống trùng)"}
+  city_std: {dtype: "string", nullable: false, description: "Tên thành phố chuẩn hóa (K5)"}
+  lat: {dtype: "float64", nullable: false, unit: "degrees_wgs84"}
+  lng: {dtype: "float64", nullable: false, unit: "degrees_wgs84"}
+  place_name: {dtype: "string", nullable: true, nullable_by_design: true, description: "Tên địa điểm (có thể trống trên OSM)"}
+  category: {dtype: "string", nullable: false, description: "Nhóm chính: amenity | shop | poi"}
+  subcategory: {dtype: "string", nullable: true, nullable_by_design: true, description: "Loại chi tiết: restaurant, hospital, supermarket..."}
+  batch_id: {dtype: "string", nullable: false}
+  source_name: {dtype: "string", nullable: false}

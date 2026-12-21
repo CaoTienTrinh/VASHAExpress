@@ -1,0 +1,10 @@
+# =============================================================================
+# Cấu hình dùng chung cho Pyrefly (IDE) và Pytest (khai báo src-layout)
+# =============================================================================
+
+[tool.pyrefly]
+search-path = ["dataengineer/src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["dataengineer/src"]
+testpaths = ["dataengineer/tests"]

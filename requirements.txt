@@ -1,0 +1,31 @@
+# =============================================================================
+# Thư viện bám sát Mục 11 - Công nghệ sử dụng (docs/dataengineer-docs.md)
+# Dùng toán tử >= để pip tự lấy bản ổn định mới nhất tương thích môi trường
+# =============================================================================
+
+# Data Extraction, File Processing, Cleaning & Transformation
+pandas>=3.0.0
+pyarrow>=19.0.0
+numpy>=2.0.0
+
+# Configuration & Environment
+PyYAML>=6.0.2
+python-dotenv>=1.2.0
+
+# External Ingestion (Web Crawling & Public API)
+requests>=2.32.0
+beautifulsoup4>=4.14.0
+lxml>=5.3.0
+
+# Data Validation
+pandera>=0.30.0
+
+# Data Warehouse Connection (PostgreSQL)
+SQLAlchemy>=2.0.40
+psycopg[binary]>=3.2.0
+
+# Development, Testing & Version Control (Notebooks)
+pytest>=9.0.0
+jupyterlab>=4.5.0
+ipykernel>=6.29.0
+nbstripout>=0.9.0

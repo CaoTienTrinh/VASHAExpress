@@ -1,0 +1,31 @@
+source_name: "openstreetmap"
+pipeline_id: "pipeline_2"
+source_type: "public_api"
+dataset_group: "geographic_data"
+description: "OpenStreetMap Overpass API — POI đô thị (amenity, shop) bổ sung ngữ cảnh AOI cho LaDe"
+
+# Ưu tiên đọc URL từ biến môi trường (.env), fallback sang danh sách endpoint công khai
+url_env: "OSM_OVERPASS_URL"
+default_url: "https://overpass-api.de/api/interpreter"
+fallback_urls:
+  - "https://lz4.overpass-api.de/api/interpreter"
+  - "https://overpass.kumi.systems/api/interpreter"
+
+timeout_seconds: 60
+max_retries: 3
+retry_backoff_seconds: 2.0
+rate_limit_seconds: 1.5
+user_agent: "VASHAExpress-DataEngineer/1.0 (Academic Research; LaDe+OSM)"
+
+# Mẫu truy vấn OverpassQL — chỉ lấy amenity & shop (KHÔNG cào lại highway vì roads.csv đã có)
+query_template: |
+  [out:json][timeout:60];
+  (
+    node["amenity"]({south},{west},{north},{east});
+    node["shop"]({south},{west},{north},{east});
+  );
+  out body;
+
+# Chế độ --sample mặc định chỉ gọi 1 thành phố (Yantai khớp ví dụ trong dataengineer-docs.md §5)
+sample_cities:
+  - "Yantai"

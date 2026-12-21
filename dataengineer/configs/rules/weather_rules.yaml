@@ -1,0 +1,32 @@
+source_name: "weather"
+batch_fail_threshold: 0.05
+
+cleaning:
+  weather_data:
+    required_columns:
+      - "city_std"
+      - "obs_time"
+      - "temperature_c"
+      - "precipitation_mm"
+    nullable_by_design:
+      - "humidity_pct"
+      - "wind_speed_kmh"
+    numeric_columns:
+      - "temperature_c"
+      - "humidity_pct"
+      - "precipitation_mm"
+      - "wind_speed_kmh"
+    dedup_key_columns: ["city_std", "obs_time"]
+    dedup_order_by: "obs_time"
+    coord_zero_check: []
+
+validation:
+  plausible_ranges:
+    temperature_min_c: -50.0
+    temperature_max_c: 55.0
+    humidity_min_pct: 0.0
+    humidity_max_pct: 100.0
+    precipitation_min_mm: 0.0
+    precipitation_max_mm: 500.0
+    wind_speed_min_kmh: 0.0
+    wind_speed_max_kmh: 250.0

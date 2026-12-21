@@ -1,0 +1,56 @@
+source_name: "lade"
+pipeline_id: "pipeline_1"
+source_type: "static_dataset"
+description: "Cainiao-AI/LaDe Last-Mile Delivery, Pickup, Road Network & Trajectory Dataset"
+
+input_root: "dataengineer/data/input/lade"
+
+datasets:
+  delivery:
+    subdir: "delivery"
+    file_pattern: "delivery_*.csv"
+    format: "csv"
+    schema_config: "dataengineer/configs/schemas/lade_delivery.yaml"
+    expected_files:
+      - "delivery_cq.csv"
+      - "delivery_hz.csv"
+      - "delivery_jl.csv"
+      - "delivery_sh.csv"
+      - "delivery_yt.csv"
+
+  pickup:
+    subdir: "pickup"
+    file_pattern: "pickup_*.csv"
+    format: "csv"
+    schema_config: "dataengineer/configs/schemas/lade_pickup.yaml"
+    expected_files:
+      - "pickup_cq.csv"
+      - "pickup_hz.csv"
+      - "pickup_jl.csv"
+      - "pickup_sh.csv"
+      - "pickup_yt.csv"
+
+  road_network:
+    subdir: "road-network"
+    file_pattern: "roads.csv"
+    format: "csv"
+    schema_config: "dataengineer/configs/schemas/lade_road_network.yaml"
+    expected_files:
+      - "roads.csv"
+
+  trajectory:
+    subdir: "data_with_trajectory_20s"
+    file_patterns:
+      - "*.pkl"
+      - "*.pkl.xz"
+    format: "pickle"
+    schema_config: "dataengineer/configs/schemas/lade_trajectory.yaml"
+    expected_files:
+      - "courier_detailed_trajectory_20s.pkl"
+      - "delivery_five_cities.pkl"
+      - "pickup_five_cities.pkl"
+
+excluded_files:
+  - "delivery_five_cities.csv"
+  - "pickup_five_cities.csv"
+  - "courier_detailed_trajectory.zip"

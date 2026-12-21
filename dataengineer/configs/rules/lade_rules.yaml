@@ -1,0 +1,122 @@
+source_name: "lade"
+batch_fail_threshold: 0.05  # Chặn nạp batch nếu tỷ lệ lỗi nghiêm trọng > 5% (dataengineer-docs.md §8)
+
+cleaning:
+  delivery:
+    required_columns:
+      - "order_id"
+      - "region_id"
+      - "city"
+      - "courier_id"
+      - "lng"
+      - "lat"
+      - "aoi_id"
+      - "aoi_type"
+      - "accept_time"
+      - "delivery_time"
+      - "ds"
+    nullable_by_design:
+      - "accept_gps_time"
+      - "accept_gps_lng"
+      - "accept_gps_lat"
+      - "delivery_gps_time"
+      - "delivery_gps_lng"
+      - "delivery_gps_lat"
+    numeric_columns:
+      - "region_id"
+      - "courier_id"
+      - "aoi_id"
+      - "aoi_type"
+      - "lng"
+      - "lat"
+      - "accept_gps_lng"
+      - "accept_gps_lat"
+      - "delivery_gps_lng"
+      - "delivery_gps_lat"
+    dedup_key_columns: ["city", "order_id"]
+    dedup_order_by: "delivery_time"
+    coord_zero_check: ["lng", "lat"]
+
+  pickup:
+    required_columns:
+      - "order_id"
+      - "region_id"
+      - "city"
+      - "courier_id"
+      - "lng"
+      - "lat"
+      - "aoi_id"
+      - "aoi_type"
+      - "accept_time"
+      - "pickup_time"
+      - "ds"
+    nullable_by_design:
+      - "time_window_start"
+      - "time_window_end"
+      - "accept_gps_time"
+      - "accept_gps_lng"
+      - "accept_gps_lat"
+      - "pickup_gps_time"
+      - "pickup_gps_lng"
+      - "pickup_gps_lat"
+    numeric_columns:
+      - "region_id"
+      - "courier_id"
+      - "aoi_id"
+      - "aoi_type"
+      - "lng"
+      - "lat"
+      - "accept_gps_lng"
+      - "accept_gps_lat"
+      - "pickup_gps_lng"
+      - "pickup_gps_lat"
+    dedup_key_columns: ["city", "order_id"]
+    dedup_order_by: "pickup_time"
+    coord_zero_check: ["lng", "lat"]
+
+  road_network:
+    required_columns:
+      - "osm_id"
+      - "fclass"
+      - "city"
+      - "geometry"
+    nullable_by_design:
+      - "code"
+      - "name"
+      - "ref"
+      - "oneway"
+      - "maxspeed"
+      - "layer"
+      - "bridge"
+      - "tunnel"
+    numeric_columns:
+      - "osm_id"
+      - "code"
+      - "layer"
+    dedup_key_columns: ["city", "osm_id"]
+    dedup_order_by: null
+    coord_zero_check: []
+
+  trajectory:
+    required_columns:
+      - "ds"
+      - "postman_id"
+      - "gps_time"
+      - "lat"
+      - "lng"
+    nullable_by_design: []
+    numeric_columns:
+      - "lat"
+      - "lng"
+    dedup_key_columns: ["postman_id", "ds", "gps_time"]
+    dedup_order_by: "gps_time"
+    coord_zero_check: ["lng", "lat"]
+
+# Quy tắc nghiệp vụ cho Task 6 (Validation — Gate C2)
+validation:
+  positive_duration:
+    min_minutes: 0.0
+    max_minutes: 10080.0  # Cho phép đơn vắt qua đêm tối đa 7 ngày (Phase 1 §C2)
+  trajectory_bounds_and_speed:
+    min_local_coord: 1000.0
+    max_speed_mps: 100.0
