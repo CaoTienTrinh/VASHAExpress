@@ -25,8 +25,8 @@ dist/
 # --- Environment secrets (keep .env.example) ---
 .env
 .env.*
+*.env
 !.env.example
-!*/.env.example
 
 # --- Pipeverse Data Engineer local artifacts ---
 # 1. Raw LaDe datasets (large CSV/ZIP/GZ/XZ/PKL/Parquet)

@@ -1,5 +1,7 @@
 # VASHAExpress Backend
 
+[Quy ước làm việc nhóm và kiểm soát chất lượng](report/09%20-%20Quy%20ước%20làm%20việc%20nhóm%20và%20kiểm%20soát%20chất%20lượng.md)
+
 [Kiến trúc tổng thể và hai luồng nghiệp vụ](report/02%20-%20Kiến%20trúc%20và%20trách%20nhiệm.md) · [Mục lục tài liệu](report/01%20-%20Mục%20lục.md)
 
 [Kiến trúc kết nối Backend và Data Engineering](report/07%20-%20Kiến%20trúc%20kết%20nối%20Backend%20và%20Data%20Engineering.md)

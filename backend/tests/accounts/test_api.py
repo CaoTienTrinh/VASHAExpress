@@ -96,3 +96,38 @@ def test_custom_role_cannot_create_admin(admin, make_client):
                  json={"current_password": "UserPass123", "new_password": "MgrPass1234"})
     login(client, "mgr", "MgrPass1234")
     assert create_user(client, "evil", "ADMIN").status_code == 403
+
+
+def test_management_routes_reject_anonymous_requests(make_client):
+    """Exercise every management route with valid input but no session cookie."""
+    client = make_client()
+    uid = "00000000-0000-0000-0000-000000000001"
+    requests = [
+        ("GET", "/users", None),
+        ("GET", "/users/me", None),
+        ("PATCH", "/users/me/password", {"current_password": "OldPass123", "new_password": "NewPass123"}),
+        ("GET", f"/users/{uid}", None),
+        ("POST", "/users", {"username": "test", "full_name": "Test", "password": "TestPass123", "role_id": uid}),
+        ("PATCH", f"/users/{uid}", {"full_name": "Changed"}),
+        ("PATCH", f"/users/{uid}/status", {"is_active": False}),
+        ("GET", "/roles", None),
+        ("GET", f"/roles/{uid}", None),
+        ("POST", "/roles", {"name": "TEST"}),
+        ("PATCH", f"/roles/{uid}", {"name": "TEST"}),
+        ("DELETE", f"/roles/{uid}", None),
+        ("GET", "/permissions", None),
+        ("GET", f"/roles/{uid}/permissions", None),
+        ("PUT", f"/roles/{uid}/permissions", {"permission_ids": []}),
+    ]
+    # A new management operation must also have an anonymous-access test.
+    from re import sub
+    documented = {
+        (method.upper(), sub(r"\{[^}]+\}", uid, path[len(API):]))
+        for path, operations in client.get("/openapi.json").json()["paths"].items()
+        if path.startswith(("/api/v1/users", "/api/v1/roles", "/api/v1/permissions"))
+        for method in operations if method in {"get", "post", "put", "patch", "delete"}
+    }
+    assert documented == {(method, path) for method, path, _ in requests}
+    for method, path, body in requests:
+        response = client.request(method, API + path, json=body)
+        assert response.status_code == 401, (method, path, response.status_code)

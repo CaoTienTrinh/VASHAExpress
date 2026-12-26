@@ -23,6 +23,20 @@ ENDPOINTS = {
 
 @patch.dict(os.environ, ANALYTICS_API_KEY="a" * 64, DE_BASE_URL="http://de-fastapi:8080")
 class AnalyticsTests(unittest.TestCase):
+    def test_public_report_contracts(self):
+        spec = create_app().openapi()
+        schemas = spec["components"]["schemas"]
+
+        def resolve(model):
+            return schemas[model["$ref"].split("/")[-1]] if "$ref" in model else model
+
+        for endpoint, field in ENDPOINTS.items():
+            with self.subTest(endpoint=endpoint):
+                operation = spec["paths"][PREFIX + endpoint]["get"]
+                model = operation["responses"]["200"]["content"]["application/json"]["schema"]
+                data = resolve(resolve(model)["properties"]["data"])
+                self.assertEqual(data["properties"][field]["type"], "array")
+
     def test_filter_validation_before_http_call(self):
         def unexpected(request):
             self.fail(f"Unexpected upstream call to {request.url}")

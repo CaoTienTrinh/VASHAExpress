@@ -27,7 +27,7 @@ def register_accounts(app: FastAPI) -> None:
 
 def create_app(*, transport=None) -> FastAPI:
     settings = {**dotenv_values(".env"), **os.environ}
-    accounts = "DATABASE_URL" in settings or "JWT_SECRET" in settings
+    accounts = any(settings.get(k) for k in ("DATABASE_URL", "DB_USERNAME", "DB_PASSWORD", "JWT_SECRET"))
     if accounts and "DE_BASE_URL" not in os.environ and "ANALYTICS_API_KEY" not in os.environ:
         app = FastAPI(title="VASHAExpress Accounts")
         register_accounts(app)

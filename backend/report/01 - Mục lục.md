@@ -32,6 +32,7 @@ flowchart TD
 | [[06 - Kiểm thử và mở rộng\|06 · Kiểm thử]] | Làm sao xác nhận thay đổi không làm hỏng các báo cáo khác? |
 | [[07 - Kiến trúc kết nối Backend và Data Engineering]] | Hai container kết nối và xác thực thế nào? |
 | [[08 - Tài khoản và phân quyền]] | Khởi tạo Admin và kiểm tra quyền truy cập thế nào? |
+| [[09 - Quy ước làm việc nhóm và kiểm soát chất lượng]] | Cần kiểm tra gì trước khi merge? |
 
 ## Thử truy vấn đầu tiên
 

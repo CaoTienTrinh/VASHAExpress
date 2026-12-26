@@ -46,7 +46,7 @@ Module dùng Repository và Service Layer. Các service vẫn dùng đối tư�
 
 ## 4. Chạy trên Ubuntu
 
-Chạy từ thư mục backend với một database PostgreSQL đã tạo và tài khoản có quyền tạo bảng. Đặt DATABASE_URL theo dạng `postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/DB_NAME`. Thay các giá trị mẫu trước khi chạy. Mã hóa URL các ký tự đặc biệt trong mật khẩu.
+Chạy từ thư mục backend với một database PostgreSQL đã tạo và tài khoản có quyền tạo bảng. Điền `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` và `DB_PASSWORD` theo PostgreSQL đang dùng. Backend tự ghép URL và xử lý ký tự đặc biệt trong mật khẩu. Nếu có `DATABASE_URL` cũ, giá trị này được ưu tiên. Bỏ biến đó khi dùng cấu hình tách trường.
 
 ```bash
 python3.12 -m venv .venv
@@ -56,7 +56,7 @@ cp -n .env.example .env
 chmod 600 .env
 ```
 
-Điền DATABASE_URL, JWT_SECRET và SEED_ADMIN_PASSWORD vào .env. Dùng khóa JWT ngẫu nhiên riêng, khác khóa DE. Chỉ chạy hai lệnh đầu dưới đây khi đã kiểm tra đúng database đích. Chúng tạo bảng và ghi dữ liệu khởi tạo.
+Điền thông tin PostgreSQL, JWT_SECRET và SEED_ADMIN_PASSWORD vào .env. Dùng khóa JWT ngẫu nhiên riêng, khác khóa DE. Chỉ chạy hai lệnh đầu dưới đây khi đã kiểm tra đúng database đích. Chúng tạo bảng và ghi dữ liệu khởi tạo.
 
 ```bash
 python -m scripts.apply_schema
@@ -73,7 +73,7 @@ Nếu Docker đang dùng cổng 8000, chọn cổng trống và bổ sung địa
 
 ### Chạy cùng Analytics bằng Docker
 
-Compose nạp .env.analytics và tùy chọn .env. Với PostgreSQL trên máy Ubuntu, dùng host `host.docker.internal` trong URL của container. PostgreSQL phải cho phép kết nối từ mạng Docker tương ứng. Nếu PostgreSQL chỉ lắng nghe loopback, có thể chạy Backend trực tiếp trên máy thay vì thay đổi quyền truy cập database.
+Compose nạp .env.analytics và tùy chọn .env. Với PostgreSQL trên máy Ubuntu, đặt `DB_DOCKER_HOST=host.docker.internal`. Compose dùng giá trị này làm DB_HOST bên trong container. PostgreSQL phải cho phép kết nối từ mạng Docker tương ứng. Nếu PostgreSQL chỉ lắng nghe loopback, có thể chạy Backend trực tiếp trên máy thay vì thay đổi quyền truy cập database.
 
 ```bash
 docker compose up -d --build --wait

@@ -30,11 +30,11 @@ flowchart TD
 
 | Chế độ | Cấu hình cần có | Cách nhận biết |
 |---|---|---|
-| Chỉ Accounts | `DATABASE_URL`, `JWT_SECRET` và không truyền hai biến DE | Có `/api/v1/health` và các route tài khoản |
+| Chỉ Accounts | Các trường `DB_*` hoặc `DATABASE_URL`, kèm `JWT_SECRET`, không truyền hai biến DE | Có `/api/v1/health` và các route tài khoản |
 | Chỉ Analytics | `DE_BASE_URL`, `ANALYTICS_API_KEY` và không khai báo biến tài khoản | Có `/health` và `/api/v1/analytics/*` |
-| Chạy chung | Đủ cả hai cặp biến | Swagger có cả hai nhóm và hai endpoint health |
+| Chạy chung | Đủ cấu hình của cả hai nhóm | Swagger có cả hai nhóm và hai endpoint health |
 
-Cấu hình Compose hiện nạp khóa từ `.env.analytics`, đặt địa chỉ DE và đọc thêm `.env` nếu có. Khi chạy trực tiếp bằng Uvicorn, hai biến DE phải có trong môi trường của tiến trình. Không khai báo dở một cặp biến vì ứng dụng có thể chọn nhánh khởi tạo rồi dừng do thiếu cấu hình.
+Cấu hình Compose hiện nạp khóa từ `.env.analytics`, đặt địa chỉ DE và đọc thêm `.env` nếu có. Khi chạy trực tiếp bằng Uvicorn, hai biến DE phải có trong môi trường của tiến trình. Để DB_USERNAME, DB_PASSWORD, JWT_SECRET và DATABASE_URL trống khi chỉ chạy Analytics. Không khai báo dở cấu hình Accounts vì ứng dụng có thể chọn nhánh khởi tạo rồi dừng do thiếu cấu hình.
 
 - **Vòng đời ứng dụng.** Analytics dùng lại một HTTPX AsyncClient cho các truy vấn. Khi tắt ứng dụng, client đóng các kết nối. Khi bật Accounts, ứng dụng đăng ký thêm middleware, CORS và các hàm xử lý lỗi ở cấp FastAPI.
 - **Vòng đời yêu cầu.** Accounts cấp một Session thông qua dependency của FastAPI. Xác thực và xử lý nghiệp vụ dùng chung repository trong request. Khi request kết thúc, Session được đóng.

@@ -3,3 +3,9 @@
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Local key material and database files
+*.key
+*.p12
+*.pfx
+*.duckdb

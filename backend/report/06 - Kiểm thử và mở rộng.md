@@ -27,7 +27,7 @@ docker run --rm -v "$PWD/tests:/service/tests:ro" vasha-backend-api python -m un
 
 Docker đóng gói mã ứng dụng lúc build. Nếu đã sửa Python, hãy build lại để tránh chạy bản cũ. Thư mục tests được gắn chỉ đọc. HTTPX MockTransport trả dữ liệu giả lập nên có thể chủ động tạo timeout, lỗi schema và trường hợp khóa sai.
 
-Kết quả dự kiến với bộ test hiện tại là 9 bài thành công và 1 bài tích hợp Analytics được bỏ qua khi chạy bằng unittest. Dòng `skipped` cho biết chưa bật `LIVE_DE`.
+Kết quả dự kiến với bộ test hiện tại là 11 bài thành công và 1 bài tích hợp Analytics được bỏ qua khi chạy bằng unittest. Dòng `skipped` cho biết chưa bật `LIVE_DE`.
 
 ### Kiểm thử với kho đang chạy
 
