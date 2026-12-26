@@ -1,6 +1,6 @@
-import math
 import uuid
 
+from app.core.pagination import Page, PageParams
 from app.accounts.ports import AccountRepository
 
 from app.accounts import constants as c
@@ -8,7 +8,7 @@ from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError, 
 from app.core.logging import logger
 from app.accounts.security import hash_password, utcnow
 from app.accounts.models import User
-from app.accounts.schemas.user import UserCreate, UserUpdate
+from app.accounts.schemas.user import UserCreate, UserListItem, UserUpdate
 from app.accounts.application import guards, role_service
 from app.accounts.application.auth_service import revoke_refresh_tokens
 
@@ -21,17 +21,9 @@ def get_user(repo: AccountRepository, user_id: uuid.UUID) -> User:
 
 
 def list_users(repo: AccountRepository, search: str | None, role_id: uuid.UUID | None,
-               is_active: bool | None, page: int, page_size: int) -> dict:
-    items, total = repo.search_users(search, role_id, is_active, page, page_size)
-    return {
-        "items": items,
-        "pagination": {
-            "page": page,
-            "page_size": page_size,
-            "total_items": total,
-            "total_pages": math.ceil(total / page_size),
-        },
-    }
+               is_active: bool | None, params: PageParams) -> Page[UserListItem]:
+    items, total = repo.search_users(search, role_id, is_active, params)
+    return Page[UserListItem].from_results(items, total, params)
 
 
 def create_user(repo: AccountRepository, actor: User, body: UserCreate) -> User:
@@ -80,8 +72,8 @@ def update_user(repo: AccountRepository, actor: User, user_id: uuid.UUID, body: 
                 raise ConflictError("Không thể hạ vai trò Admin đang hoạt động cuối cùng")
         user.role = new_role
 
-    for field, value in changes.items():
-        setattr(user, field, value)
+    if changes:
+        repo.update_user(user, changes)
     user.updated_at = utcnow()
     repo.commit()
     repo.refresh(user)

@@ -66,15 +66,3 @@ class UserDetail(ProfileOut):
     created_at: datetime
     updated_at: datetime
     last_login_at: datetime | None
-
-
-class Pagination(BaseModel):
-    page: int
-    page_size: int
-    total_items: int
-    total_pages: int
-
-
-class UserPage(BaseModel):
-    items: list[UserListItem]
-    pagination: Pagination

@@ -78,3 +78,10 @@ def admin(make_client):
                  json={"current_password": "InitPass123", "new_password": "AdminPass123"})
     assert login(client, "admin", "AdminPass123").status_code == 200
     return client
+
+
+@pytest.fixture
+def session_factory(fresh_db):
+    from app.persistence.session import SessionLocal
+
+    return SessionLocal

@@ -56,8 +56,8 @@ def update_role(repo: AccountRepository, actor: User, role_id: uuid.UUID, body: 
         if role.name in c.DEFAULT_ROLES:
             raise ConflictError("Không được đổi tên vai trò mặc định")
         _ensure_name_free(repo, name, exclude_id=role.id)
-    for field, value in changes.items():
-        setattr(role, field, value)
+    if changes:
+        repo.update_role(role, changes)
     repo.commit()
     logger.info("role_updated actor=%s role_id=%s", actor.id, role.id)
     return role

@@ -5,7 +5,12 @@ from uuid import UUID
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.core.pagination import PageParams
+from app.persistence.pagination import paginate
+
 from .constants import ADMIN_LOCK_KEY, ROLE_ADMIN
+from .features.roles.crud import roles
+from .features.users.crud import users
 from .models import Permission, RefreshToken, Role, User
 
 
@@ -14,7 +19,7 @@ class SqlAccountRepository:
         self.session = session
 
     def user(self, user_id: UUID) -> User | None:
-        return self.session.get(User, user_id)
+        return users.get(self.session, user_id)
 
     def _lock_user(self, condition) -> User | None:
         # FOR NO KEY UPDATE serializes login, disable and password changes.
@@ -32,7 +37,7 @@ class SqlAccountRepository:
         return self.session.scalar(select(User.id).where(User.username == username)) is not None
 
     def search_users(self, search: str | None, role_id: UUID | None,
-                     is_active: bool | None, page: int, page_size: int) -> tuple[list[User], int]:
+                     is_active: bool | None, params: PageParams) -> tuple[list[User], int]:
         conditions = []
         if search:
             conditions.append(or_(
@@ -43,11 +48,8 @@ class SqlAccountRepository:
             conditions.append(User.role_id == role_id)
         if is_active is not None:
             conditions.append(User.is_active.is_(is_active))
-        total = self.session.scalar(select(func.count(User.id)).where(*conditions)) or 0
-        stmt = (select(User).where(*conditions)
-                .order_by(User.created_at.desc(), User.id.desc())
-                .offset((page - 1) * page_size).limit(page_size))
-        return list(self.session.scalars(stmt)), total
+        query = select(User).where(*conditions).order_by(User.created_at.desc(), User.id.desc())
+        return paginate(self.session, query, params)
 
     def lock_admin(self, actor: User) -> None:
         self.session.execute(select(func.pg_advisory_xact_lock(ADMIN_LOCK_KEY)))
@@ -61,7 +63,7 @@ class SqlAccountRepository:
         return self.session.scalar(stmt) or 0
 
     def role(self, role_id: UUID) -> Role | None:
-        return self.session.get(Role, role_id)
+        return roles.get(self.session, role_id)
 
     def roles(self) -> list[Role]:
         return list(self.session.scalars(select(Role).order_by(Role.name)))
@@ -96,15 +98,26 @@ class SqlAccountRepository:
         self._revoke(RefreshToken.token_hash == digest, now)
 
     def add(self, entity: User | Role | RefreshToken) -> None:
-        self.session.add(entity)
+        if isinstance(entity, User):
+            users.create(self.session, entity)
+        elif isinstance(entity, Role):
+            roles.create(self.session, entity)
+        elif isinstance(entity, RefreshToken):
+            self.session.add(entity)
+        else:
+            raise TypeError("Unsupported account entity")
+
+    def update_user(self, user: User, changes: dict[str, object]) -> None:
+        users.update(self.session, user, changes)
+
+    def update_role(self, role: Role, changes: dict[str, object]) -> None:
+        roles.update(self.session, role, changes)
 
     def refresh(self, entity: User | Role, fields: list[str] | None = None) -> None:
         self.session.refresh(entity, fields)
 
     def delete_role(self, role: Role) -> None:
-        role.permissions.clear()
-        self.session.flush()
-        self.session.delete(role)
+        roles.delete(self.session, role)
 
     def commit(self) -> None:
         self.session.commit()

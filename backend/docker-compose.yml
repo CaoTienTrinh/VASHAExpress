@@ -9,6 +9,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
+      DB_HOST: ${DB_DOCKER_HOST:-host.docker.internal}
       DE_BASE_URL: http://de-fastapi:8080
     ports:
       - "127.0.0.1:8000:8000"

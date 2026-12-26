@@ -1,15 +1,27 @@
-from typing import Any, Generic, TypeVar
+"""Response models for controllers. FastAPI applies the route's output DTO."""
+from typing import Annotated, Any, Generic, TypeVar
 
+from fastapi import Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from .pagination import Page, PageParams
+
 T = TypeVar("T")
+Paging = Annotated[PageParams, Depends()]
 
 
-class ApiResponse(BaseModel, Generic[T]):
+class DataResponse(BaseModel, Generic[T]):
+    data: T
+
+
+class ApiResponse(DataResponse[T | None], Generic[T]):
     success: bool = True
     message: str
     data: T | None = None
+
+
+PageResponse = ApiResponse[Page[T]]
 
 
 def ok(data: Any = None, message: str = "Thành công") -> dict:
@@ -17,4 +29,5 @@ def ok(data: Any = None, message: str = "Thành công") -> dict:
 
 
 def error_response(status_code: int, message: str, data: Any = None) -> JSONResponse:
-    return JSONResponse(status_code=status_code, content={"success": False, "message": message, "data": data})
+    body = ApiResponse[Any](success=False, message=message, data=data)
+    return JSONResponse(status_code=status_code, content=body.model_dump(mode="json"))

@@ -6,10 +6,10 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from app.accounts.api.cookies import clear_auth_cookies
 from app.accounts.api.deps import CurrentUser, Accounts, require_permission
 from app.accounts import constants as c
-from app.core.responses import ApiResponse, ok
+from app.core.responses import ApiResponse, PageResponse, Paging, ok
 from app.accounts.models import User
 from app.accounts.schemas.auth import ChangePasswordRequest
-from app.accounts.schemas.user import (ProfileOut, UserCreate, UserDetail, UserPage,
+from app.accounts.schemas.user import (ProfileOut, UserCreate, UserDetail, UserListItem,
                               UserStatusUpdate, UserUpdate)
 from app.accounts.application import auth_service, user_service
 
@@ -35,17 +35,16 @@ def create_user(body: UserCreate, repo: Accounts,
     return ok(user_service.create_user(repo, actor, body), "Tạo tài khoản thành công")
 
 
-@router.get("", response_model=ApiResponse[UserPage],
+@router.get("", response_model=PageResponse[UserListItem],
             dependencies=[Depends(require_permission(c.USER_VIEW))])
 def list_users(
     repo: Accounts,
+    params: Paging,
     search: Annotated[str | None, Query(max_length=255)] = None,
     role_id: uuid.UUID | None = None,
     is_active: bool | None = None,
-    page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
-    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ):
-    return ok(user_service.list_users(repo, search, role_id, is_active, page, page_size))
+    return ok(user_service.list_users(repo, search, role_id, is_active, params))
 
 
 @router.get("/{user_id}", response_model=ApiResponse[UserDetail],

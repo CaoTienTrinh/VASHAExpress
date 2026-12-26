@@ -1,5 +1,7 @@
 # VASHAExpress · Sổ tay Backend
 
+[Bảng nhận việc và kiểm thử theo chức năng](../template/README.md)
+
 Bắt đầu bằng một câu hỏi thực tế. **Ở Shanghai, khu vực nào có nhiều tác vụ nhất?** Ta sẽ dùng báo cáo BE-19 để đi từ thao tác trên Swagger đến cách Backend kiểm tra và đổi tên từng trường dữ liệu.
 
 ## Mở tài liệu trong Obsidian
@@ -32,6 +34,8 @@ flowchart TD
 | [[06 - Kiểm thử và mở rộng\|06 · Kiểm thử]] | Làm sao xác nhận thay đổi không làm hỏng các báo cáo khác? |
 | [[07 - Kiến trúc kết nối Backend và Data Engineering]] | Hai container kết nối và xác thực thế nào? |
 | [[08 - Tài khoản và phân quyền]] | Khởi tạo Admin và kiểm tra quyền truy cập thế nào? |
+| [[09 - CRUD dùng chung và phân công chức năng]] | Kế thừa CRUD, phân công và kiểm thử như thế nào? |
+| [[10 - Phản hồi API và phân trang dùng chung]] | Controller trả dữ liệu, phân trang và xử lý lỗi thế nào? |
 
 ## Thử truy vấn đầu tiên
 
@@ -57,3 +61,7 @@ Mở [Swagger](http://127.0.0.1:8000/docs) và Terminal tại thư mục `backen
 5. **Kiểm thử · 1 phút.** Chạy bài kiểm tra sai mã báo cáo trong [[06 - Kiểm thử và mở rộng]]. Kết thúc bằng việc giải thích tại sao hai phản hồi cùng cấu trúc vẫn có thể khác nghiệp vụ.
 
 [Kiến trúc kết nối Backend và Data Engineering](07%20-%20Kiến%20trúc%20kết%20nối%20Backend%20và%20Data%20Engineering.md)
+
+## Tổ chức mã nguồn
+
+[[11 - Tổ chức chức năng và phiên bản API]] giải thích cách router của từng module tạo ra đường dẫn /api/v1.

@@ -1,56 +1,113 @@
 # VASHAExpress Backend
 
-[Kiến trúc tổng thể và hai luồng nghiệp vụ](report/02%20-%20Kiến%20trúc%20và%20trách%20nhiệm.md) · [Mục lục tài liệu](report/01%20-%20Mục%20lục.md)
+Backend hiện có hai nhóm chức năng. **Accounts** xử lý đăng nhập, tài khoản và phân quyền trên PostgreSQL. **Analytics** đọc 8 báo cáo giao nhận qua API Data Engineering (DE).
 
-[Kiến trúc kết nối Backend và Data Engineering](report/07%20-%20Kiến%20trúc%20kết%20nối%20Backend%20và%20Data%20Engineering.md)
+## 1. Kiến trúc
 
-## Tài khoản và phân quyền
+Backend tổ chức theo **Modular Monolith**. Một ứng dụng FastAPI đăng ký router của hai module nghiệp vụ. **Accounts** truy cập PostgreSQL qua Repository. **Analytics** dùng Gateway và Adapter để gọi API của DE.
 
-Xem [hướng dẫn PostgreSQL, đăng nhập và quản trị](report/08%20-%20Tài%20khoản%20và%20phân%20quyền.md). Cấu hình tài khoản nằm ở `.env`, tách khỏi `.env.analytics`. Backend không tự chạy script SQL hoặc seed khi khởi động.
+```mermaid
+flowchart LR
+    Client["Giao diện hoặc Swagger"] --> App["FastAPI · create_app"]
+    App --> AR["Accounts router"]
+    AR --> AS["Account services"]
+    AS --> RP["SqlAccountRepository"]
+    RP --> PG[("PostgreSQL")]
+    App --> LR["Analytics router"]
+    LR --> UC["GetReport"]
+    UC --> DEAdapter["DEAnalyticsAdapter"]
+    DEAdapter --> DE["DE FastAPI"]
+    DE --> DW[("DuckDB Gold")]
+```
 
-## Chạy local bằng Docker Compose
+```text
+backend/
+├── app/
+│   ├── main.py          # Khởi tạo app và đăng ký router
+│   ├── accounts/        # Xác thực, người dùng, vai trò và phân quyền
+│   ├── analytics/       # Truy vấn thống kê qua Data Engineering
+│   ├── core/            # Cấu hình, response, phân trang và kiểm tra controller
+│   └── persistence/     # SQLAlchemy Session, BaseCrud và phân trang SQL
+├── database/scripts/    # SQL định nghĩa bảng
+├── scripts/             # Chạy SQL, seed Admin và tạo khung chức năng Accounts
+├── template/            # Phiếu nhận việc và ca nghiệm thu
+├── tests/               # Kiểm thử đơn vị và tích hợp
+└── report/              # Sổ tay kỹ thuật cho team
+```
 
-Từ thư mục gốc repo, tạo khóa **một lần** trên máy mới. Hai service cùng đọc file này.
-Không ghi đè file đang dùng và không đưa khóa vào Git.
+Cây trên phản ánh source hiện tại. Router Accounts nằm trong `app/accounts/api/v1/` và đăng ký tiền tố `/api/v1`. Bố cục `app/modules/<chức_năng>/` là đề xuất cho bộ khung về sau. [Tổ chức chức năng và phiên bản API](report/11%20-%20Tổ%20chức%20chức%20năng%20và%20phiên%20bản%20API.md)
 
-```sh
+## 2. Design pattern trong source
+
+| Pattern | Áp dụng trong Backend | Mã nguồn |
+|---|---|---|
+| Application Factory | `create_app()` ghép router, middleware và HTTP client theo cấu hình. | [main.py](app/main.py) |
+| Dependency Injection | FastAPI cấp repository dùng Session của request. Factory đưa DE adapter vào use case. | [deps.py](app/accounts/api/deps.py) · [main.py](app/main.py) |
+| Service Layer | Service kiểm tra quy tắc nghiệp vụ và quyết định thời điểm commit. | [user_service.py](app/accounts/application/user_service.py) |
+| Repository | Service gọi `AccountRepository`. `SqlAccountRepository` xử lý truy vấn, khóa và phân trang SQL. | [ports.py](app/accounts/ports.py) · [repository.py](app/accounts/repository.py) |
+| Ports & Adapters | `GetReport` gọi hợp đồng `AnalyticsGateway`. Adapter gửi GET sang DE, kiểm tra mã báo cáo và ánh xạ phản hồi. | [application.py](app/analytics/application.py) · [adapter.py](app/analytics/adapter.py) |
+| Strategy | `ApiKeyAuth` là đối tượng xác thực HTTPX để gắn khóa khi gọi DE. | [adapter.py](app/analytics/adapter.py) |
+| Singleton và Template Method | Mỗi lớp CRUD cụ thể có một instance trong mỗi tiến trình. Session được truyền vào từng lời gọi. `DeletableCrud.delete()` gọi `before_delete()` trước khi xóa. | [crud.py](app/persistence/crud.py) |
+| DTO | Schema Pydantic định nghĩa dữ liệu đưa qua API. `PageResponse` mô tả danh sách phân trang của Accounts, còn báo cáo Analytics hiện dùng `DataResponse`. | [responses.py](app/core/responses.py) · [schema Analytics](app/analytics/schemas.py) |
+
+**Ví dụ lần theo một request.** Với `GET /api/v1/users?page=1&page_size=20`, controller kiểm tra quyền và nhận `Paging`. Service gọi repository lấy một trang từ PostgreSQL. Kết quả về dưới dạng `data.items` và `data.pagination`. [Controller Users](app/accounts/api/v1/users.py) · [Quy chuẩn response và phân trang](report/10%20-%20Phản%20hồi%20API%20và%20phân%20trang%20dùng%20chung.md)
+
+## 3. Bắt đầu một đầu việc
+
+1. Mở phiếu chức năng, ghi người thực hiện, phạm vi và ca nghiệm thu. [Bảng nhận việc](template/README.md)
+2. Tìm router của chức năng rồi lần xuống service hoặc adapter theo sơ đồ. Khai báo `ApiResponse` cho API Accounts. Dùng `PageResponse` và `Paging` cho API danh sách mới cần phân trang.
+3. Chạy bài kiểm tra controller và test nghiệp vụ trước khi bàn giao. Các mã `API001`, `API002`, `API003` chỉ vị trí và gợi ý cách sửa. [Kiểm tra controller](app/core/controller_checks.py) · [Mẫu chức năng Accounts](report/09%20-%20CRUD%20dùng%20chung%20và%20phân%20công%20chức%20năng.md)
+
+## 4. Chọn cách chạy
+
+| Mục tiêu | Cách chạy |
+|---|---|
+| Xem báo cáo và thử Swagger | Docker Compose với DE, để trống cấu hình Accounts |
+| Làm đăng nhập và CRUD tài khoản | Python 3.12 và PostgreSQL local |
+| Chạy cả hai nhóm | Compose với DE và PostgreSQL có thể truy cập từ container |
+
+### Báo cáo Analytics bằng Docker
+
+Chạy từ **gốc repo**. Lệnh đầu tạo khóa lần đầu và dùng lại file nếu đã có.
+
+```bash
 (umask 077; test -e backend/.env.analytics || openssl rand -hex 32 | sed 's/^/ANALYTICS_API_KEY=/' > backend/.env.analytics)
-docker compose -f dataengineer/docker-compose.yml up -d --build
-docker compose -f backend/docker-compose.yml up -d --build
-curl http://127.0.0.1:8000/health
-curl 'http://127.0.0.1:8000/api/v1/analytics/regions?city=Shanghai&top_regions=5'
+docker compose -f dataengineer/docker-compose.yml up -d --build --wait
+docker compose -f backend/docker-compose.yml up -d --build --wait
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS 'http://127.0.0.1:8000/api/v1/analytics/regions?city=Shanghai&top_regions=1' | python3 -m json.tool
 ```
 
-[Swagger Backend](http://127.0.0.1:8000/docs) · [Dữ liệu và pipeline DE](../dataengineer/README.md)
+Mở [Swagger](http://127.0.0.1:8000/docs). Health trả `{"status":"ok"}`. Truy vấn regions cần các bảng Gold và trả `data.by_city` cùng những nhóm thống kê khác. Nếu health thành công mà báo cáo trả 503, kiểm tra kho dữ liệu và DE. [Hướng dẫn nạp dữ liệu DE](../dataengineer/README.md) · [Chẩn đoán kết nối](report/05%20-%20Kết%20nối%20và%20xử%20lý%20lỗi.md).
 
-DE tạo mạng nội bộ vasha-analytics. Backend tham gia mạng này nên khởi động sau DE.
-Trên máy mới cần nạp dữ liệu LaDe và tạo bảng Gold theo hướng dẫn DE.
-Health chỉ xác nhận tiến trình Backend đang chạy. Truy vấn regions kiểm tra kết nối thực.
+### Accounts bằng Python
 
-## Kiểm thử Backend
+Chạy từ **backend/**. Nếu chưa có môi trường ảo, làm bước cài dependency ở mục Kiểm thử. Chuẩn bị PostgreSQL và điền cấu hình trong `.env` theo hướng dẫn, rồi chạy factory bằng Python 3.12. Dùng cổng 8001 nếu Compose đã chiếm cổng 8000. [Hướng dẫn tạo bảng, seed và đăng nhập](report/08%20-%20Tài%20khoản%20và%20phân%20quyền.md).
 
-Sau khi build, chạy từ gốc repo. Bộ test dùng HTTP giả lập và khóa thử riêng.
-
-```sh
-docker run --rm -v "$PWD/backend/tests:/service/tests:ro" vasha-backend-api python -m unittest discover -s tests -v
+```bash
+.venv/bin/python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8001
 ```
 
-Khi dừng, chạy docker compose down cho Backend trước DE để giải phóng mạng chung.
-Giữ các volume dữ liệu. Khi đổi khóa, tạo lại cả hai container API để nạp biến môi trường mới.
+Từ Terminal thứ hai, kiểm tra `curl -fsS http://127.0.0.1:8001/api/v1/health`. Để dùng Swagger trên cổng 8001 cho các thao tác ghi, thêm `http://127.0.0.1:8001` vào `ALLOWED_ORIGINS`.
 
-## Lấy mẫu và kiểm tra kết nối DE
+### Cả Accounts và Analytics bằng Docker
 
-Chạy từ thư mục backend. Script lấy mẫu gọi trực tiếp DE qua cổng 8080, tự đọc khóa và chỉ giữ dòng đầu của mỗi danh sách. Bài tích hợp dùng DE đang chạy và bảng Gold đã có dữ liệu Shanghai.
+Điền cấu hình PostgreSQL và JWT trong `backend/.env` rồi dùng hai lệnh Compose ở trên. Nếu PostgreSQL chạy trên host, `DB_DOCKER_HOST` mặc định là `host.docker.internal`. PostgreSQL phải chấp nhận kết nối từ container. Kiểm tra cả `/health` và `/api/v1/health`. [Cấu hình chạy chung](report/08%20-%20Tài%20khoản%20và%20phân%20quyền.md).
 
-```sh
-python3 sample_de.py time-trend --city Shanghai
-python3 sample_de.py pickup-sla --city UnknownCity
-docker compose run --rm --no-deps -T -e LIVE_DE=1 -v "$PWD/tests:/service/tests:ro" api python -m unittest discover -s tests -v
+## 5. Kiểm thử
+
+Chạy từ **backend/**. Nếu chưa có `.venv`, dùng Python 3.12 để tạo và cài dependency một lần.
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest tests/test_controller_checks.py -v
 ```
 
-Backend phục vụ 8 báo cáo BE-18 đến BE-25. Xem [bộ lọc từng API](report/03%20-%20Danh%20mục%20và%20hướng%20dẫn%20API.md) và [tên trường, quy tắc xử lý dữ liệu rỗng](report/04%20-%20Ánh%20xạ%20dữ%20liệu%20và%20thiết%20kế%20schema.md).
+Bộ mặc định bỏ qua PostgreSQL và DE thật khi chưa cấu hình `TEST_DATABASE_URL` hoặc `LIVE_DE`. Muốn chạy cả fixture tài khoản và bài tích hợp DE, dùng các lệnh riêng trong sổ tay. [Hướng dẫn kiểm thử](report/06%20-%20Kiểm%20thử%20và%20mở%20rộng.md) · [Mục lục Obsidian](report/01%20-%20Mục%20lục.md).
 
-## Xuất mẫu JSON trực tiếp từ Data Engineering
+## 6. Xuất mẫu JSON trực tiếp từ Data Engineering
 
 Tại thư mục `backend`, chọn một trong các lệnh sau.
 
