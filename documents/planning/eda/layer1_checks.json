@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "delivery_csv": {
+      "rows": 4514661,
+      "unique": 4514661,
+      "min": 0,
+      "max": 4514660,
+      "contiguous": true,
+      "per_city": [
+        {
+          "city_std": "cq",
+          "len": 931351
+        },
+        {
+          "city_std": "hz",
+          "len": 1861600
+        },
+        {
+          "city_std": "jl",
+          "len": 31415
+        },
+        {
+          "city_std": "sh",
+          "len": 1483864
+        },
+        {
+          "city_std": "yt",
+          "len": 206431
+        }
+      ],
+      "ds": {
+        "min": "0501",
+        "max": "1031",
+        "distinct_days": 184
+      }
+    },
+    "pickup_csv": {
+      "rows": 6136147,
+      "unique": 6136147,
+      "min": 0,
+      "max": 6161997,
+      "contiguous": false,
+      "per_city": [
+        {
+          "city_std": "cq",
+          "len": 1172703
+        },
+        {
+          "city_std": "hz",
+          "len": 2130456
+        },
+        {
+          "city_std": "jl",
+          "len": 261801
+        },
+        {
+          "city_std": "sh",
+          "len": 1424406
+        },
+        {
+          "city_std": "yt",
+          "len": 1146781
+        }
+      ],
+      "ds": {
+        "min": "0501",
+        "max": "1031",
+        "distinct_days": 184
+      }
+    },
+    "roads": {
+      "rows": 531280,
+      "osm_id_unique": 531280,
+      "per_city": [
+        {
+          "city_std": "cq",
+          "len": 121976
+        },
+        {
+          "city_std": "hz",
+          "len": 97881
+        },
+        {
+          "city_std": "jl",
+          "len": 20088
+        },
+        {
+          "city_std": "sh",
+          "len": 163237
+        },
+        {
+          "city_std": "yt",
+          "len": 128098
+        }
+      ]
+    },
+    "delivery_pickle": {
+      "rows": 934299,
+      "order_id_unique": 934299,
+      "id_length_min": {
+        "order_id": 32,
+        "from_dipan_id": 32,
+        "delivery_user_id": 32,
+        "aoi_id": 32,
+        "typecode": 32
+      },
+      "id_length_max": {
+        "order_id": 32,
+        "from_dipan_id": 32,
+        "delivery_user_id": 32,
+        "aoi_id": 32,
+        "typecode": 32
+      },
+      "per_city": [
+        {
+          "city_std": "cq",
+          "len": 239532
+        },
+        {
+          "city_std": "hz",
+          "len": 373995
+        },
+        {
+          "city_std": "sh",
+          "len": 320772
+        }
+      ],
+      "ds": {
+        "min": "321",
+        "max": "420",
+        "distinct_days": 31
+      }
+    },
+    "pickup_pickle": {
+      "rows": 1123309,
+      "order_id_unique": 1123309,
+      "id_length_min": {
+        "order_id": 32,
+        "from_dipan_id": 32,
+        "delivery_user_id": 32,
+        "aoi_id": 32,
+        "typecode": 32
+      },
+      "id_length_max": {
+        "order_id": 32,
+        "from_dipan_id": 32,
+        "delivery_user_id": 32,
+        "aoi_id": 32,
+        "typecode": 32
+      },
+      "per_city": [
+        {
+          "city_std": "cq",
+          "len": 237840
+        },
+        {
+          "city_std": "hz",
+          "len": 403841
+        },
+        {
+          "city_std": "jl",
+          "len": 18633
+        },
+        {
+          "city_std": "sh",
+          "len": 296972
+        },
+        {
+          "city_std": "yt",
+          "len": 166023
+        }
+      ],
+      "ds": {
+        "min": "321",
+        "max": "420",
+        "distinct_days": 31
+      }
+    },
+    "trajectory": {
+      "rows": 51122257,
+      "postman_id_distinct": 2076,
+      "duplicate_composite_rows": 0,
+      "ds": {
+        "min": "321",
+        "max": "420",
+        "distinct_days": 31
+      }
+    }
+  },
+  "joins": {
+    "shared_delivery_pickup_order_id_values": 4488810,
+    "delivery_courier_counts": {
+      "cq": 1494,
+      "hz": 1392,
+      "jl": 57,
+      "sh": 1733,
+      "yt": 205
+    },
+    "pickup_courier_counts": {
+      "cq": 2982,
+      "hz": 5347,
+      "jl": 665,
+      "sh": 4494,
+      "yt": 2593
+    },
+    "delivery_courier_overlaps": {
+      "cq-hz": 1,
+      "cq-sh": 1,
+      "hz-sh": 2
+    },
+    "pickup_courier_overlaps": {
+      "cq-hz": 7,
+      "cq-jl": 2,
+      "cq-sh": 4,
+      "cq-yt": 3,
+      "hz-jl": 3,
+      "hz-sh": 9,
+      "hz-yt": 3,
+      "jl-sh": 2,
+      "jl-yt": 2,
+      "sh-yt": 3
+    },
+    "delivery_aoi_count": 60150,
+    "pickup_aoi_count": 24536,
+    "aoi_intersection": 24536,
+    "pickup_aoi_subset": true,
+    "delivery_region_count": 168,
+    "pickup_region_count": 135,
+    "region_intersection": 135,
+    "pickup_region_subset": true,
+    "delivery_pickle_users": 2079,
+    "pickup_pickle_users": 10484,
+    "trajectory_postmen": 2076,
+    "delivery_pickle_user_trajectory_shared": 860,
+    "pickup_pickle_user_trajectory_shared": 1136,
+    "delivery_pickle_user_pickup_pickle_user_shared": 0,
+    "pickle_order_id_shared": 0,
+    "pickle_typecode_distinct": {
+      "delivery": 15,
+      "pickup": 15
+    },
+    "pickle_typecode_nulls": {
+      "delivery": 1237,
+      "pickup": 0
+    },
+    "csv_aoi_type_distinct": {
+      "delivery": 16,
+      "pickup": 15
+    }
+  },
+  "target": {
+    "definition": "duration_min = (delivery_time - accept_time) in minutes, computed from parsed timestamps (year 2022 assumed)",
+    "rollover_flag": "delivery_time date > ds date",
+    "negative_duration_is_invalid": true,
+    "delivery_csv": {
+      "rows": 4514661,
+      "positive_duration": 4501728,
+      "zero_duration": 12930,
+      "negative_duration": 3,
+      "delivery_after_ds_day": 65189,
+      "accept_before_ds_day": 0,
+      "accept_after_ds_day": 16
+    },
+    "pickup_csv_reference": {
+      "rows": 6136147,
+      "negative_duration": 0,
+      "invalid_time_window": 0,
+      "pickup_before_window_start": 1526474,
+      "pickup_after_window_end": 113651
+    }
+  },
+  "verification": {
+    "catalog_rows": 94,
+    "join_matrix_rows": 22,
+    "entity_rows": {
+      "delivery_csv": 4514661,
+      "pickup_csv": 6136147,
+      "roads": 531280,
+      "delivery_pickle": 934299,
+      "pickup_pickle": 1123309,
+      "trajectory": 51122257
+    },
+    "raw_inputs_unchanged": true
+  },
+  "all_passed": true
+}
