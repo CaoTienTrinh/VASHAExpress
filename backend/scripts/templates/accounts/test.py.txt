@@ -1,5 +1,0 @@
-"""Thay bài kiểm tra này bằng các tình huống trong README của chức năng."""
-
-
-def test_feature_contract():
-    raise AssertionError("Chưa triển khai kiểm thử CRUD cho chức năng mới")
