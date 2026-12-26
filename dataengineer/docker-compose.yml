@@ -7,8 +7,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
     ports:
-      - "${MINIO_API_PORT:-9100}:9000"
-      - "${MINIO_CONSOLE_PORT:-9101}:9001"
+      - "127.0.0.1:${MINIO_API_PORT:-9100}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9101}:9001"
     volumes:
       - de_minio_data:/data
     restart: unless-stopped
@@ -23,7 +23,7 @@ services:
       PREFECT_SERVER_API_HOST: 0.0.0.0
       PREFECT_API_DATABASE_CONNECTION_URL: sqlite+aiosqlite:////prefect-data/prefect.db
     ports:
-      - "${PREFECT_PORT:-4200}:4200"
+      - "127.0.0.1:${PREFECT_PORT:-4200}:4200"
     volumes:
       - de_prefect_data:/prefect-data
     healthcheck:
@@ -44,6 +44,8 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: de-fastapi
+    env_file: ../backend/.env.analytics
+    networks: [default, analytics]
     command: uvicorn src.api.main:app --host 0.0.0.0 --port 8080 --reload
     environment:
       MINIO_ENDPOINT: minio:9000
@@ -59,7 +61,7 @@ services:
       RAW_STORAGE_DIR: /app/storage/raw_storage
       DUCKDB_PATH: /app/storage/warehouse.duckdb
     ports:
-      - "${FASTAPI_PORT:-8080}:8080"
+      - "127.0.0.1:${FASTAPI_PORT:-8080}:8080"
     volumes:
       - ./src:/app/src
       - ./configs:/app/configs:ro
@@ -109,3 +111,8 @@ services:
 volumes:
   de_minio_data:
   de_prefect_data:
+
+networks:
+  analytics:
+    name: vasha-analytics
+    internal: true

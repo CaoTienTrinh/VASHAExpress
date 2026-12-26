@@ -2,7 +2,12 @@ name: vasha-backend
 services:
   api:
     build: .
-    env_file: .env.analytics
+    env_file:
+      - .env.analytics
+      - path: .env
+        required: false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       DE_BASE_URL: http://de-fastapi:8080
     ports:

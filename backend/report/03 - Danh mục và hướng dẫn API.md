@@ -79,7 +79,7 @@ curl -sS "$base/compare-modes?city=Shanghai"
 | BE-25 | `overall`, `by_hour` | Nhận diện loại tác vụ qua `task_type` trong overall. Đọc riêng delivery_tasks và pickup_tasks theo giờ. |
 
 > [!warning] Bộ lọc chung của dashboard
-> Chỉ gửi `date_from` và `date_to` cho BE-18 và BE-23. Các route từ chối tham số thừa bằng HTTP 422. Xem [[04 - Kết nối và xử lý lỗi]] khi gặp lỗi.
+> Chỉ gửi `date_from` và `date_to` cho BE-18 và BE-23. Các route từ chối tham số thừa bằng HTTP 422. Xem [[05 - Kết nối và xử lý lỗi]] khi gặp lỗi.
 
 ## Demo từng API trên dữ liệu Shanghai
 
@@ -159,4 +159,4 @@ Mở liên kết của từng bài trên máy chạy Backend hoặc dán tham s�
 
 ---
 
-[Mục lục](00%20-%20Mục%20lục.md)  |  Trước · [Kiến trúc và trách nhiệm](01%20-%20Kiến%20trúc%20và%20trách%20nhiệm.md)  |  Tiếp · [Đọc kết quả và thiết kế schema](03%20-%20Ánh%20xạ%20dữ%20liệu%20và%20thiết%20kế%20schema.md)
+[Mục lục](01%20-%20Mục%20lục.md)  |  Trước · [Kiến trúc và trách nhiệm](02%20-%20Kiến%20trúc%20và%20trách%20nhiệm.md)  |  Tiếp · [Đọc kết quả và thiết kế schema](04%20-%20Ánh%20xạ%20dữ%20liệu%20và%20thiết%20kế%20schema.md)

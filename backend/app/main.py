@@ -3,6 +3,7 @@ import re
 from contextlib import asynccontextmanager
 
 import httpx
+from dotenv import dotenv_values
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -11,7 +12,27 @@ from .analytics.application import AnalyticsTimeout, AnalyticsUnavailable, GetRe
 from .analytics.router import router
 
 
+def register_accounts(app: FastAPI) -> None:
+    # The account router imports the SQLAlchemy engine. Load it only when configured.
+    from app.accounts.api.v1.router import api_router
+    from app.core.errors import register_error_handlers
+    from app.core.logging import setup_logging
+    from app.core.middleware import register_middleware
+
+    setup_logging()
+    register_middleware(app)
+    register_error_handlers(app)
+    app.include_router(api_router)
+
+
 def create_app(*, transport=None) -> FastAPI:
+    settings = {**dotenv_values(".env"), **os.environ}
+    accounts = "DATABASE_URL" in settings or "JWT_SECRET" in settings
+    if accounts and "DE_BASE_URL" not in os.environ and "ANALYTICS_API_KEY" not in os.environ:
+        app = FastAPI(title="VASHAExpress Accounts")
+        register_accounts(app)
+        return app
+
     key = os.getenv("ANALYTICS_API_KEY", "")
     if not re.fullmatch("[0-9a-f]{64}", key):
         raise RuntimeError("ANALYTICS_API_KEY must be 32 bytes encoded as lowercase hex")
@@ -32,6 +53,8 @@ def create_app(*, transport=None) -> FastAPI:
             yield
 
     app = FastAPI(title="VASHAExpress Backend", lifespan=lifespan)
+    if accounts:
+        register_accounts(app)
     app.include_router(router)
 
     @app.get("/health")

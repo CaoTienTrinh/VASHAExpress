@@ -63,7 +63,7 @@ flowchart TD
 3. [ApiKeyAuth](../app/analytics/adapter.py) thêm header khi gửi yêu cầu. [authorize_analytics](../../dataengineer/src/api/main.py) so sánh khóa bằng `secrets.compare_digest` trước khi chạy route logistics.
 4. Khi đổi khóa, cần tạo lại cả hai container API để chúng nhận giá trị mới. Không gửi khóa cho trình duyệt, không ghi khóa vào log và không dùng khóa webhook thay thế.
 
-Đây là xác thực giữa dịch vụ trong môi trường phát triển. Backend chưa xác thực người dùng cuối. Trước khi mở truy cập từ bên ngoài cần bổ sung kiểm soát quyền truy cập và bảo vệ đường truyền bằng TLS.
+Đây là xác thực giữa dịch vụ trong môi trường phát triển. Module Accounts hỗ trợ đăng nhập bằng cookie, nhưng 8 route Analytics hiện chưa yêu cầu phiên đăng nhập. Trước khi mở truy cập từ bên ngoài cần bổ sung kiểm soát quyền truy cập và bảo vệ đường truyền bằng TLS.
 
 ## 4. Theo dấu BE-19 từ request đến JSON
 
@@ -141,7 +141,7 @@ Danh sách mạng cần có cả hai container. Ba kết quả mong đợi lần
 curl -fsS 'http://127.0.0.1:8000/api/v1/analytics/regions?city=Shanghai&top_regions=1' | python3 -m json.tool
 ```
 
-Tìm `data.by_city`, `data.top_regions` và `data.by_aoi_type`. Nếu bước 2 thành công nhưng bước 3 trả 502, đối chiếu mã và kiểu dữ liệu theo [[03 - Ánh xạ dữ liệu và thiết kế schema]]. Nếu cả hai bước đều thất bại, kiểm tra [[04 - Kết nối và xử lý lỗi]].
+Tìm `data.by_city`, `data.top_regions` và `data.by_aoi_type`. Nếu bước 2 thành công nhưng bước 3 trả 502, đối chiếu mã và kiểu dữ liệu theo [[04 - Ánh xạ dữ liệu và thiết kế schema]]. Nếu cả hai bước đều thất bại, kiểm tra [[05 - Kết nối và xử lý lỗi]].
 
 ## 6. Khi tích hợp thêm một báo cáo
 
@@ -151,4 +151,4 @@ Nếu báo cáo mới có cùng quy ước mã nghiệp vụ, thêm mã vào Rep
 
 ---
 
-[Mục lục](00%20-%20Mục%20lục.md) · [Kiểm thử](05%20-%20Kiểm%20thử%20và%20mở%20rộng.md) · [Xử lý lỗi](04%20-%20Kết%20nối%20và%20xử%20lý%20lỗi.md)
+[Mục lục](01%20-%20Mục%20lục.md) · [Kiểm thử](06%20-%20Kiểm%20thử%20và%20mở%20rộng.md) · [Xử lý lỗi](05%20-%20Kết%20nối%20và%20xử%20lý%20lỗi.md)

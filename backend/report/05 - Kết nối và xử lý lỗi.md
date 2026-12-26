@@ -42,7 +42,7 @@ Hai lệnh đầu có thể thành công ngay cả khi chưa có bảng Gold. L�
 
 ## Xác thực giữa dịch vụ
 
-Backend và DE đọc cùng khóa ANALYTICS_API_KEY từ file cục bộ được Git bỏ qua. Backend tự thêm X-API-Key khi gọi DE trên mạng Docker vasha-analytics. Trình duyệt chỉ gọi Backend. Khóa này xác thực dịch vụ, chưa xác thực người dùng. Cấu hình HTTP hiện dành cho máy phát triển. Khi triển khai ra ngoài cần TLS, phân quyền và quản lý khóa riêng.
+Backend và DE đọc cùng khóa ANALYTICS_API_KEY từ file cục bộ được Git bỏ qua. Backend tự thêm X-API-Key khi gọi DE trên mạng Docker vasha-analytics. Trình duyệt chỉ gọi Backend. Khóa này xác thực dịch vụ. Các endpoint tài khoản dùng cookie riêng. Các route Analytics hiện chưa kiểm tra cookie đó. Cấu hình HTTP hiện dành cho máy phát triển. Khi triển khai ra ngoài cần TLS, phân quyền và quản lý khóa riêng.
 
 ## Xác định lỗi từ nơi gọi
 
@@ -77,7 +77,7 @@ python3 sample_de.py regions --city Shanghai
 ```
 
 - Nếu script nhận 401, kiểm tra xem DE đã nạp khóa cùng phiên bản với file hiện tại chưa. Sau khi thay khóa, cần tạo lại container để nạp môi trường mới. Chỉ thực hiện khi DE không chạy tác vụ nạp dữ liệu.
-- Nếu script trả JSON nhưng Backend báo 502, đối chiếu `use_case`, kiểu và các trường bắt buộc với [[03 - Ánh xạ dữ liệu và thiết kế schema]]. Script chỉ giữ một dòng mỗi mảng. Lỗi có thể nằm ở dòng tiếp theo.
+- Nếu script trả JSON nhưng Backend báo 502, đối chiếu `use_case`, kiểu và các trường bắt buộc với [[04 - Ánh xạ dữ liệu và thiết kế schema]]. Script chỉ giữ một dòng mỗi mảng. Lỗi có thể nằm ở dòng tiếp theo.
 - Nếu log DE không ghi nhận request từ Backend, kiểm tra hai container có cùng mạng `vasha-analytics` và đúng tên host không.
 
 > [!warning] Phạm vi khóa
@@ -98,4 +98,4 @@ Nếu lần đầu trả 200, hãy kiểm tra cấu hình bảo vệ route logis
 
 ---
 
-[Mục lục](00%20-%20Mục%20lục.md)  |  Trước · [Đọc kết quả và thiết kế schema](03%20-%20Ánh%20xạ%20dữ%20liệu%20và%20thiết%20kế%20schema.md)  |  Tiếp · [Kiểm thử và mở rộng](05%20-%20Kiểm%20thử%20và%20mở%20rộng.md)
+[Mục lục](01%20-%20Mục%20lục.md)  |  Trước · [Đọc kết quả và thiết kế schema](04%20-%20Ánh%20xạ%20dữ%20liệu%20và%20thiết%20kế%20schema.md)  |  Tiếp · [Kiểm thử và mở rộng](06%20-%20Kiểm%20thử%20và%20mở%20rộng.md)

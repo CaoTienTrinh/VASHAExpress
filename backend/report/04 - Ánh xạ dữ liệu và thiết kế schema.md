@@ -87,7 +87,7 @@ Ví dụ dùng đường dẫn tương đối. Chạy trên trang cùng origin v
 > - `null` là giá trị chưa xác định. Ví dụ khi không có tác vụ, BE-23 có thể trả `overall.late_pct` bằng null.
 > - `0` là số đo hợp lệ. Kiểm tra bằng `value == null` để tránh thay số 0 bằng thông báo thiếu dữ liệu.
 
-Để tự kiểm tra, chạy `python3 sample_de.py pickup-sla --city UnknownCity`. Quan sát sự khác biệt giữa `overall` và `by_hour`. Đọc [[05 - Kiểm thử và mở rộng]] để đưa trường hợp này vào kiểm thử.
+Để tự kiểm tra, chạy `python3 sample_de.py pickup-sla --city UnknownCity`. Quan sát sự khác biệt giữa `overall` và `by_hour`. Đọc [[06 - Kiểm thử và mở rộng]] để đưa trường hợp này vào kiểm thử.
 
 ## Demo · Kiểm chứng ánh xạ bằng cùng một bản ghi
 
@@ -115,4 +115,4 @@ Kết quả mẫu là `200000` tác vụ và `139.21` phút. Nếu giá trị th
 
 ---
 
-[Mục lục](00%20-%20Mục%20lục.md)  |  Trước · [Danh mục API](02%20-%20Danh%20mục%20và%20hướng%20dẫn%20API.md)  |  Tiếp · [Kết nối và xử lý lỗi](04%20-%20Kết%20nối%20và%20xử%20lý%20lỗi.md)
+[Mục lục](01%20-%20Mục%20lục.md)  |  Trước · [Danh mục API](03%20-%20Danh%20mục%20và%20hướng%20dẫn%20API.md)  |  Tiếp · [Kết nối và xử lý lỗi](05%20-%20Kết%20nối%20và%20xử%20lý%20lỗi.md)

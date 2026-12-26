@@ -70,7 +70,12 @@ def test_medallion_bronze_silver_gold_and_all_8_logistics_apis(
         assert cnt > 0, f"Gold mart {mart} should not be empty"
 
     # Phase 4: All 8 FastAPI Endpoints (BE-18..BE-25)
+    key = "a" * 64
+    monkeypatch.setenv("ANALYTICS_API_KEY", key)
     client = TestClient(app)
+    assert client.get("/api/v1/logistics/regions").status_code == 401
+    assert client.get("/api/v1/logistics/regions", headers={"X-API-Key": "wrong"}).status_code == 401
+    client.headers["X-API-Key"] = key
 
     r13 = client.get("/api/v1/logistics/time-trend")
     assert r13.status_code == 200

@@ -1,8 +1,12 @@
 # VASHAExpress Backend
 
-[Kiến trúc, vai trò từng file và cách mở rộng](report/00%20-%20Mục%20lục.md)
+[Kiến trúc tổng thể và hai luồng nghiệp vụ](report/02%20-%20Kiến%20trúc%20và%20trách%20nhiệm.md) · [Mục lục tài liệu](report/01%20-%20Mục%20lục.md)
 
-[Kiến trúc kết nối Backend và Data Engineering](report/06%20-%20Kiến%20trúc%20kết%20nối%20Backend%20và%20Data%20Engineering.md)
+[Kiến trúc kết nối Backend và Data Engineering](report/07%20-%20Kiến%20trúc%20kết%20nối%20Backend%20và%20Data%20Engineering.md)
+
+## Tài khoản và phân quyền
+
+Xem [hướng dẫn PostgreSQL, đăng nhập và quản trị](report/08%20-%20Tài%20khoản%20và%20phân%20quyền.md). Cấu hình tài khoản nằm ở `.env`, tách khỏi `.env.analytics`. Backend không tự chạy script SQL hoặc seed khi khởi động.
 
 ## Chạy local bằng Docker Compose
 
@@ -44,7 +48,7 @@ python3 sample_de.py pickup-sla --city UnknownCity
 docker compose run --rm --no-deps -T -e LIVE_DE=1 -v "$PWD/tests:/service/tests:ro" api python -m unittest discover -s tests -v
 ```
 
-Backend phục vụ 8 báo cáo BE-18 đến BE-25. Xem [bộ lọc từng API](report/02%20-%20Danh%20mục%20và%20hướng%20dẫn%20API.md) và [tên trường, quy tắc xử lý dữ liệu rỗng](report/03%20-%20Ánh%20xạ%20dữ%20liệu%20và%20thiết%20kế%20schema.md).
+Backend phục vụ 8 báo cáo BE-18 đến BE-25. Xem [bộ lọc từng API](report/03%20-%20Danh%20mục%20và%20hướng%20dẫn%20API.md) và [tên trường, quy tắc xử lý dữ liệu rỗng](report/04%20-%20Ánh%20xạ%20dữ%20liệu%20và%20thiết%20kế%20schema.md).
 
 ## Xuất mẫu JSON trực tiếp từ Data Engineering
 

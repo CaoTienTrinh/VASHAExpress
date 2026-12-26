@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+import os
+import re
+import secrets
+from contextlib import asynccontextmanager
+
 import shutil
 import tempfile
 import time
@@ -11,6 +16,7 @@ import numpy as np
 import polars as pl
 from fastapi import (
     BackgroundTasks,
+    Depends,
     FastAPI,
     File,
     Form,
@@ -20,6 +26,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
 from src.api.logistics import router as logistics_router
@@ -41,11 +48,32 @@ from src.flows.sync_pipeline import (
 from src.storage import MinioStorageClient
 from src.warehouse import DuckDBWarehouse
 
+def analytics_key() -> str:
+    key = os.getenv("ANALYTICS_API_KEY", "")
+    if not re.fullmatch("[0-9a-f]{64}", key):
+        raise RuntimeError("ANALYTICS_API_KEY must be 32 bytes encoded as lowercase hex")
+    return key
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    analytics_key()
+    yield
+
+
+def authorize_analytics(
+    supplied: str | None = Depends(APIKeyHeader(name="X-API-Key", auto_error=False)),
+) -> None:
+    if not secrets.compare_digest((supplied or "").encode(), analytics_key().encode()):
+        raise HTTPException(status_code=401, detail="Invalid analytics credentials")
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Pipeverse Data Engineer — Webhook & Fast Query API",
     version="0.1.0",
 )
-app.include_router(logistics_router)
+app.include_router(logistics_router, dependencies=[Depends(authorize_analytics)])
 app.include_router(quality_router)
 
 

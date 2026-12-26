@@ -27,11 +27,11 @@ docker run --rm -v "$PWD/tests:/service/tests:ro" vasha-backend-api python -m un
 
 Docker đóng gói mã ứng dụng lúc build. Nếu đã sửa Python, hãy build lại để tránh chạy bản cũ. Thư mục tests được gắn chỉ đọc. HTTPX MockTransport trả dữ liệu giả lập nên có thể chủ động tạo timeout, lỗi schema và trường hợp khóa sai.
 
-Kết quả dự kiến với bộ test hiện tại là 7 bài thành công và 1 bài tích hợp được bỏ qua. Dòng `skipped` cho biết chưa bật `LIVE_DE`.
+Kết quả dự kiến với bộ test hiện tại là 9 bài thành công và 1 bài tích hợp Analytics được bỏ qua khi chạy bằng unittest. Dòng `skipped` cho biết chưa bật `LIVE_DE`.
 
 ### Kiểm thử với kho đang chạy
 
-Sau khi hoàn thành [[04 - Kết nối và xử lý lỗi]], chạy lệnh sau. Lệnh tạo container thử tạm thời, gửi GET tới DE và xóa container thử khi kết thúc.
+Sau khi hoàn thành [[05 - Kết nối và xử lý lỗi]], chạy lệnh sau. Lệnh tạo container thử tạm thời, gửi GET tới DE và xóa container thử khi kết thúc.
 
 ```bash
 docker compose run --rm --no-deps -T -e LIVE_DE=1 -v "$PWD/tests:/service/tests:ro" api python -m unittest discover -s tests -v
@@ -70,4 +70,4 @@ docker run --rm -v "$PWD/tests:/service/tests:ro" vasha-backend-api python -m un
 
 ---
 
-[Mục lục](00%20-%20Mục%20lục.md)  |  Trước · [Kết nối và xử lý lỗi](04%20-%20Kết%20nối%20và%20xử%20lý%20lỗi.md) · [Tiếp đến kiến trúc kết nối](06%20-%20Kiến%20trúc%20kết%20nối%20Backend%20và%20Data%20Engineering.md)
+[Mục lục](01%20-%20Mục%20lục.md)  |  Trước · [Kết nối và xử lý lỗi](05%20-%20Kết%20nối%20và%20xử%20lý%20lỗi.md) · [Tiếp đến kiến trúc kết nối](07%20-%20Kiến%20trúc%20kết%20nối%20Backend%20và%20Data%20Engineering.md)

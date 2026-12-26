@@ -23,6 +23,10 @@ Tài liệu duy nhất để khởi chạy và sử dụng toàn bộ stack Data
 
 ## 2. Khởi chạy Full Service bằng Docker
 
+Trước lần chạy đầu, [tạo khóa analytics dùng chung](../backend/README.md).
+Compose đọc `../backend/.env.analytics`. Cổng dịch vụ chỉ mở trên localhost.
+Tất cả truy vấn logistics trực tiếp cần header X-API-Key. Webhook vẫn dùng X-Webhook-Secret.
+
 ```bash
 cd dataengineer
 cp .env.example .env
@@ -142,15 +146,16 @@ curl -X POST "http://localhost:8080/webhooks/build-medallion" \
   -H "X-Webhook-Secret: dev-webhook-secret" \
   -d '{"limit_rows": 100000, "run_bronze_sync": true, "upload_minio": true, "run_async": false}'
 
+source ../backend/.env.analytics
 # 8 Endpoints BE-18..BE-25 đọc trực tiếp từ Gold Marts (< 15ms)
-curl "http://localhost:8080/api/v1/logistics/time-trend?city=Shanghai"          # BE-18
-curl "http://localhost:8080/api/v1/logistics/regions"                           # BE-19
-curl "http://localhost:8080/api/v1/logistics/couriers?limit=10"                 # BE-20
-curl "http://localhost:8080/api/v1/logistics/delivery-duration"                 # BE-21
-curl "http://localhost:8080/api/v1/logistics/pickup-duration"                   # BE-22
-curl "http://localhost:8080/api/v1/logistics/pickup-sla"                        # BE-23
-curl "http://localhost:8080/api/v1/logistics/spatial-density?city=Shanghai"     # BE-24
-curl "http://localhost:8080/api/v1/logistics/compare-modes"                     # BE-25
+curl -H "X-API-Key: ${ANALYTICS_API_KEY}" "http://localhost:8080/api/v1/logistics/time-trend?city=Shanghai"          # BE-18
+curl -H "X-API-Key: ${ANALYTICS_API_KEY}" "http://localhost:8080/api/v1/logistics/regions"                           # BE-19
+curl -H "X-API-Key: ${ANALYTICS_API_KEY}" "http://localhost:8080/api/v1/logistics/couriers?limit=10"                 # BE-20
+curl -H "X-API-Key: ${ANALYTICS_API_KEY}" "http://localhost:8080/api/v1/logistics/delivery-duration"                 # BE-21
+curl -H "X-API-Key: ${ANALYTICS_API_KEY}" "http://localhost:8080/api/v1/logistics/pickup-duration"                   # BE-22
+curl -H "X-API-Key: ${ANALYTICS_API_KEY}" "http://localhost:8080/api/v1/logistics/pickup-sla"                        # BE-23
+curl -H "X-API-Key: ${ANALYTICS_API_KEY}" "http://localhost:8080/api/v1/logistics/spatial-density?city=Shanghai"     # BE-24
+curl -H "X-API-Key: ${ANALYTICS_API_KEY}" "http://localhost:8080/api/v1/logistics/compare-modes"                     # BE-25
 ```
 
 ### 3.4. Data Quality Contracts, Schema Drift & Quarantine (`/api/v1/quality/*`)
