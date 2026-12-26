@@ -1,0 +1,22 @@
+name: vasha-backend
+services:
+  api:
+    build: .
+    env_file: .env.analytics
+    environment:
+      DE_BASE_URL: http://de-fastapi:8080
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks: [default, analytics]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 4s
+      retries: 3
+networks:
+  analytics:
+    external: true
+    name: vasha-analytics
