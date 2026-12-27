@@ -38,6 +38,13 @@
 - Do not finalize Analysis/Prediction schemas, ML input/output, model invocation, or result persistence before discussing requirements with AI Engineer.
 - For integrations, identify the expected inputs, outputs, responsibilities, and error-handling behavior before proposing implementation details.
 
+### Multiple Database Management Rules
+
+- Keep Account and Operational in independent PostgreSQL databases with separate connection settings and migration histories.
+- Follow database ownership in `DATABASE_SCHEMA.md`. Use `AccountDbSession` for authentication and authorization and `OperationalDbSession` for operational data.
+- Do not introduce cross-database foreign keys or transactions in the MVP.
+- Confirm the Logistics Analytics integration with Data Engineering before choosing a data source.
+
 ### Timestamp Management Rules
 
 - Use `TIMESTAMPTZ NOT NULL DEFAULT NOW()` for applicable `created_at` and `updated_at` fields.

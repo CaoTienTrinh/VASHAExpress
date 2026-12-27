@@ -1,4 +1,4 @@
-"""Mặc định chạy SQLite trong bộ nhớ. TEST_DATABASE_URL dùng PostgreSQL với schema riêng."""
+"""Mặc định chạy SQLite trong bộ nhớ. TEST_ACCOUNT_DATABASE_URL dùng PostgreSQL với schema riêng."""
 import os
 import secrets
 import uuid
@@ -14,7 +14,10 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 
 # Cách ly cấu hình ứng dụng khỏi database và khóa JWT của môi trường phát triển.
 os.environ.update(
-    DATABASE_URL="sqlite://",
+    ACCOUNT_DATABASE_URL="sqlite://",
+    OPERATIONAL_DATABASE_URL="",
+    OPERATIONAL_DB_USERNAME="",
+    OPERATIONAL_DB_PASSWORD="",
     JWT_SECRET=secrets.token_hex(32),
     ALLOWED_ORIGINS='["http://testserver"]',
     COOKIE_SECURE="false",
@@ -23,8 +26,7 @@ os.environ.update(
 )
 
 from app.core.security import create_access_token
-from app.db import seed
-from app.db.session import get_db
+from app.db import seed, session
 from app.main import app
 from app.models.account import Base, RefreshToken, User
 
@@ -36,8 +38,8 @@ def restore_utc(record, context):
 
 
 @pytest.fixture
-def engine():
-    url = os.getenv("TEST_DATABASE_URL")
+def account_engine():
+    url = os.getenv("TEST_ACCOUNT_DATABASE_URL")
     if url:
         schema = "test_accounts_" + uuid.uuid4().hex
         db = create_engine(url, connect_args={"options": f"-csearch_path={schema}"})
@@ -73,25 +75,35 @@ def engine():
 
 
 @pytest.fixture
-def sessions(engine, monkeypatch):
-    factory = sessionmaker(engine, autoflush=False, expire_on_commit=False)
-    monkeypatch.setattr(seed, "SessionLocal", factory)
+def sessions(account_engine, monkeypatch):
+    factory = sessionmaker(account_engine, autoflush=False, expire_on_commit=False)
+    monkeypatch.setattr(session, "account_engine", account_engine)
+    monkeypatch.setattr(session, "AccountSessionLocal", factory)
+    monkeypatch.setattr(seed, "AccountSessionLocal", factory)
     seed.main()
     return factory
 
 
 @pytest.fixture
-def client(sessions):
-    def db_override():
-        with sessions() as db:
-            yield db
-
-    app.dependency_overrides[get_db] = db_override
+def operational_engine(monkeypatch):
+    url = os.getenv("TEST_OPERATIONAL_DATABASE_URL")
+    if url:
+        db = create_engine(url)
+    else:
+        db = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    factory = sessionmaker(db, autoflush=False, expire_on_commit=False)
+    monkeypatch.setattr(session, "operational_engine", db)
+    monkeypatch.setattr(session, "OperationalSessionLocal", factory)
     try:
-        with TestClient(app, headers={"Origin": "http://testserver"}) as http:
-            yield http
+        yield db
     finally:
-        app.dependency_overrides.pop(get_db)
+        db.dispose()
+
+
+@pytest.fixture
+def client(sessions):
+    with TestClient(app, headers={"Origin": "http://testserver"}) as http:
+        yield http
 
 
 @pytest.fixture

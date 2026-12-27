@@ -93,7 +93,7 @@ Mô tả các giai đoạn:
 
 ## 7. General Technical Direction
 
-- **Database:** PostgreSQL là database chính đã thống nhất cho Backend.
+- **Database:** Backend sử dụng hai database PostgreSQL độc lập, Account và Operational. Xem [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md).
 - **Architecture:** Hệ thống có sự phối hợp giữa Frontend, Backend, Data Engineer và thành phần Machine Learning.
 - **Integration:** Backend đóng vai trò cung cấp API và kết nối các thành phần liên quan trong hệ thống.
 

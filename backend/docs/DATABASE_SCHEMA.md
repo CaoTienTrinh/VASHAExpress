@@ -2,15 +2,24 @@
 
 ## 1. Database Overview
 
-Database sử dụng PostgreSQL, gồm các nhóm:
+Backend sử dụng hai database PostgreSQL độc lập. Trong MVP, cả hai có thể chạy trên cùng một PostgreSQL Server. Tên mặc định có thể thay đổi theo môi trường.
 
-| Nhóm | Mục đích | Trạng thái |
+| Database | Tên mặc định | Phạm vi |
 |---|---|---|
-| Account & Authorization | Quản lý tài khoản và phân quyền | Đã thống nhất |
-| Operational Database | Lưu dữ liệu đơn hàng lấy hàng và giao hàng | Đã có schema |
-| Analysis & Prediction | Lưu kết quả phân tích và dự đoán ML | Chưa chốt |
+| Account | `vashaexpress_account` | Tài khoản, xác thực, vai trò và quyền |
+| Operational | `vashaexpress_operational` | Đơn hàng lấy hàng và giao hàng |
+
+### 1.1. Database Separation Rules
+
+- Mỗi database có cấu hình kết nối, quyền truy cập và lịch sử migration riêng. Chạy script tạo bảng trên đúng database đích.
+- Chỉ lưu dữ liệu tài khoản và xác thực trong Account. Seed Script khởi tạo Admin chỉ kết nối Account.
+- Chỉ lưu hai bảng đơn hàng trong Operational. Không tạo khóa ngoại hoặc giao dịch xuyên hai database trong MVP.
+- Nếu đã có dữ liệu trong database cũ, cần sao lưu, chuyển dữ liệu và đối chiếu kết quả trước khi chuyển kết nối. Các script tạo bảng không thực hiện việc di chuyển này.
+- Phương án lưu kết quả Analysis & Prediction vẫn chờ thống nhất theo mục 4.
 
 ## 2. Account & Authorization
+
+Database mặc định `vashaexpress_account` sử dụng [001_create_account_schema.sql](../database/scripts/001_create_account_schema.sql).
 
 Sử dụng mô hình Role-Based Access Control (RBAC):
 
@@ -179,6 +188,8 @@ users (1) -------- (N) refresh_tokens
 
 ## 3. Operational Database
 
+Database mặc định `vashaexpress_operational` sử dụng [002_create_operational_schema.sql](../database/scripts/002_create_operational_schema.sql).
+
 ### 3.1. Table: `pickup_orders`
 
 **Primary Key:** `order_id`
@@ -252,6 +263,7 @@ Chưa tự tạo schema cho nhóm này khi chưa có đặc tả ML.
 
 | Hạng mục | Trạng thái |
 |---|---|
+| Kiến trúc database | Đã thống nhất tách Account và Operational thành hai database PostgreSQL độc lập |
 | Account & Authorization | Đã thống nhất định hướng |
 | Operational Database | Đã có thiết kế bảng |
 | Raw Data | Cần đối chiếu với thiết kế chính thức từ DE |

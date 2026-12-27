@@ -63,3 +63,28 @@ Các công nghệ được thống nhất sử dụng cho Backend:
 **Architecture:** Layered Architecture.
 
 **API Communication:** RESTful API.
+
+## 6. Database Architecture
+
+Backend quản lý hai database PostgreSQL độc lập theo [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). Mỗi database có SQLAlchemy Engine, Connection Pool và Session Factory riêng. Backend khởi tạo Engine một lần cho mỗi tiến trình khi có cấu hình tương ứng.
+
+### 6.1. Quản lý kết nối
+
+| Database | Cấu hình | Session Factory | Dependency |
+|---|---|---|---|
+| Account | `ACCOUNT_DB_*` hoặc `ACCOUNT_DATABASE_URL` | `AccountSessionLocal` | `AccountDbSession` |
+| Operational | `OPERATIONAL_DB_*` hoặc `OPERATIONAL_DATABASE_URL` | `OperationalSessionLocal` | `OperationalDbSession` |
+
+- Dùng [.env.example](../.env.example) làm mẫu. URL đầy đủ được ưu tiên trong từng nhóm. Các biến `DB_*` và `DATABASE_URL` cũ cần được chuyển sang cấu hình tương ứng.
+- Account là bắt buộc. Có thể bỏ trống cả URL, username và password của Operational khi chỉ chạy Account. Khi đó API cần Operational trả HTTP 503.
+- Controller nhận Session qua FastAPI Dependency Injection và truyền cho service. Dependency đóng Session khi request kết thúc. Xác thực và phân quyền luôn dùng Account.
+- Chạy `python -m app.db.seed` sau khi tạo các bảng Account. Seed không cần Operational.
+- Nguồn dữ liệu Logistics Analytics và cách kết nối với DE vẫn chờ thống nhất.
+
+### 6.2. Kiểm tra kết nối
+
+`GET /api/v1/health` chạy `SELECT 1` độc lập trên từng database đã cấu hình. Các trường `data.databases.account` và `data.databases.operational` có giá trị `up` hoặc `down`. Operational chưa cấu hình trả `not_configured`. API trả HTTP 503 nếu có kết nối `down`, các trường hợp còn lại trả HTTP 200.
+
+### 6.3. Kiểm thử
+
+Chạy `python -m pytest -q` trong thư mục backend. Mặc định kiểm thử dùng SQLite trong bộ nhớ. Để kiểm tra khóa PostgreSQL và database đích, export `TEST_ACCOUNT_DATABASE_URL` và `TEST_OPERATIONAL_DATABASE_URL` trong shell, dùng hai database kiểm thử riêng với driver `postgresql+psycopg`. Tài khoản kiểm thử Account cần quyền tạo schema tạm.

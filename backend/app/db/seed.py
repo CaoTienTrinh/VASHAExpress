@@ -4,13 +4,13 @@ from sqlalchemy import select
 from app.core import constants as c
 from app.core.config import get_settings
 from app.core.security import hash_password
-from app.db.session import SessionLocal
+from app.db.session import AccountSessionLocal
 from app.models import Permission, Role, User
 
 
 def main() -> None:
     settings = get_settings()
-    with SessionLocal() as db:
+    with AccountSessionLocal() as db:
         roles = {}
         for name, description in c.DEFAULT_ROLES.items():
             role = db.scalar(select(Role).where(Role.name == name))

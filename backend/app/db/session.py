@@ -4,12 +4,38 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
-
-# hide_parameters: không ghi password_hash/token_hash vào log lỗi SQL
-engine = create_engine(get_settings().database_url, pool_pre_ping=True, hide_parameters=True)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+from app.core.exceptions import AppError
 
 
-def get_db() -> Iterator[Session]:
-    with SessionLocal() as session:  # tự rollback phần chưa commit khi đóng
+class OperationalUnavailable(AppError):
+    status_code = 503
+
+
+def _create_engine(url: str):
+    options = {"connect_timeout": 5} if url.startswith("postgresql") else {}
+    return create_engine(url, pool_pre_ping=True, hide_parameters=True, connect_args=options)
+
+
+settings = get_settings()
+account_engine = _create_engine(settings.account_database_url)
+AccountSessionLocal = sessionmaker(account_engine, autoflush=False, expire_on_commit=False)
+
+operational_engine = (
+    _create_engine(settings.operational_database_url) if settings.operational_database_url else None
+)
+OperationalSessionLocal = (
+    sessionmaker(operational_engine, autoflush=False, expire_on_commit=False)
+    if operational_engine is not None else None
+)
+
+
+def get_account_db() -> Iterator[Session]:
+    with AccountSessionLocal() as session:
+        yield session
+
+
+def get_operational_db() -> Iterator[Session]:
+    if OperationalSessionLocal is None:
+        raise OperationalUnavailable("Operational Database chưa được cấu hình")
+    with OperationalSessionLocal() as session:
         yield session

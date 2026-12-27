@@ -1,5 +1,6 @@
 -- Mô tả: Tạo schema tài khoản và phân quyền
--- Database: PostgreSQL
+-- DBMS: PostgreSQL
+-- Default target database: vashaexpress_account
 
 BEGIN;
 

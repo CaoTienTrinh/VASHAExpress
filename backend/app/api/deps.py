@@ -7,18 +7,19 @@ from sqlalchemy.orm import Session
 from app.core.constants import ACCESS_COOKIE, REFRESH_COOKIE
 from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
-from app.db.session import get_db
+from app.db.session import get_account_db, get_operational_db
 from app.models import User
 from app.services.guards import require_admin_actor
 
 access_cookie = APIKeyCookie(name=ACCESS_COOKIE, auto_error=False)
 refresh_cookie = APIKeyCookie(name=REFRESH_COOKIE, auto_error=False)
 
-DbSession = Annotated[Session, Depends(get_db)]
+AccountDbSession = Annotated[Session, Depends(get_account_db)]
+OperationalDbSession = Annotated[Session, Depends(get_operational_db)]
 RefreshCookie = Annotated[str | None, Security(refresh_cookie)]
 
 
-def get_current_user(db: DbSession, token: Annotated[str | None, Security(access_cookie)]) -> User:
+def get_current_user(db: AccountDbSession, token: Annotated[str | None, Security(access_cookie)]) -> User:
     """Chỉ xác thực, dùng cho API được gọi khi chưa đổi mật khẩu."""
     if not token:
         raise UnauthorizedError("Chưa đăng nhập")

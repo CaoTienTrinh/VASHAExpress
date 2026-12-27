@@ -1,5 +1,6 @@
 -- Tạo schema operational database
--- Database: PostgreSQL
+-- DBMS: PostgreSQL
+-- Default target database: vashaexpress_operational
 
 -- Quản lý các đơn hàng nhận
 CREATE TABLE IF NOT EXISTS pickup_orders (

@@ -75,15 +75,12 @@ Kết quả của nhóm chức năng này được Backend cung cấp để Fron
 
 # 3. Database Scope
 
-Database được sử dụng để lưu trữ và cung cấp dữ liệu phục vụ các nghiệp vụ của hệ thống.
+Backend sử dụng hai database độc lập, với phạm vi như sau.
 
-Phạm vi thiết kế database được quản lý riêng trong tài liệu `DATABASE_SCHEMA.md`.
+- **Account** quản lý tài khoản, xác thực và phân quyền.
+- **Operational** lưu trữ dữ liệu đơn hàng lấy hàng và giao hàng.
 
-Tình trạng tài liệu database hiện tại:
-
-- **Account & Authorization Database:** Đã có thiết kế các bảng phục vụ quản lý tài khoản, vai trò và phân quyền.
-- **Operational Database:** Đã có thiết kế
-- **Các cấu trúc dữ liệu phục vụ Logistics Analytics:** Cần được xác định dựa trên dữ liệu nghiệp vụ và thiết kế database liên quan.
+Nguồn dữ liệu và phương thức tích hợp phục vụ Logistics Analytics cần được thống nhất với Data Engineer. Chi tiết thiết kế database được quản lý tại [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md).
 
 # 4. Scope Boundaries
 
