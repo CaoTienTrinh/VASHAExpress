@@ -93,11 +93,11 @@ Mô tả các giai đoạn:
 
 ## 7. General Technical Direction
 
-- **Database:** PostgreSQL là định hướng database chính của project.
+- **Database:** PostgreSQL là database chính đã thống nhất cho Backend.
 - **Architecture:** Hệ thống có sự phối hợp giữa Frontend, Backend, Data Engineer và thành phần Machine Learning.
 - **Integration:** Backend đóng vai trò cung cấp API và kết nối các thành phần liên quan trong hệ thống.
 
-Các công nghệ và phương án triển khai cụ thể vẫn cần được nhóm thống nhất trước khi xem là quyết định chính thức.
+Technology Stack đã thống nhất của Backend được quản lý tại `BACKEND_CONTEXT.md`. Các phương án tích hợp và công nghệ chưa được xác định vẫn cần được nhóm thống nhất.
 
 ## 8. Related Documents
 
@@ -108,8 +108,7 @@ Các tài liệu chuyên biệt được sử dụng để quản lý thông tin
 | `SYSTEM_SCOPE.md` | Phạm vi và chức năng của toàn bộ hệ thống. |
 | `BACKEND_CONTEXT.md` | Bối cảnh, trách nhiệm và định hướng phát triển Backend. |
 | `DATABASE_SCHEMA.md` | Thiết kế cấu trúc và quan hệ database. |
-| `API_SPECIFICATION.md` | Quy ước API chung và danh mục tài liệu API. |
-| `API/ACCOUNT_AUTHORIZATION.md` | Đặc tả API nhóm A. |
+| `API_SPECIFICATION.md` | Đặc tả API của hệ thống. |
 | `AI_WORKING_GUIDELINES.md` | Quy tắc làm việc và sử dụng context của AI. |
 
 ---

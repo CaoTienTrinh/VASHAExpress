@@ -28,11 +28,11 @@ Backend phụ trách:
 - Phát triển và duy trì RESTful API.
 - Triển khai nghiệp vụ phía server theo phạm vi hệ thống.
 - Quản lý truy cập và phân quyền.
-- Truy xuất, cung cấp dữ liệu phục vụ Dashboard và Analytics.
+- Truy xuất, cung cấp dữ liệu phục vụ phân tích hoạt động giao nhận (Logistics Analytics) để Frontend hiển thị trên Dashboard.
 - Tiếp nhận, xử lý và cung cấp kết quả từ thành phần ML.
 - Đảm bảo validation, xử lý lỗi, response thống nhất, logging và tài liệu API.
 
-Chi tiết chức năng được quản lý trong `SYSTEM_SCOPE.md`; quy ước API được quản lý trong `API_SPECIFICATION.md`, chi tiết Endpoint theo nhóm trong thư mục `API/`.
+Chi tiết chức năng được quản lý trong `SYSTEM_SCOPE.md`; chi tiết endpoint được quản lý trong `API_SPECIFICATION.md`.
 
 ## 4. Integration Boundaries
 

@@ -80,19 +80,17 @@ Thao tác thành công không có dữ liệu trả về sử dụng `200 OK` v�
 ## 8. Xác thực và phân quyền
 
 - Sử dụng JWT (HS256) cho Access Token, kết hợp Refresh Token; truyền token qua HttpOnly Cookie bằng header `Set-Cookie`, không trả token gốc trong JSON.
-- API xác thực bằng Access Token phải kiểm tra Token hợp lệ, trạng thái tài khoản hiện tại và giới hạn truy cập khi chưa đổi mật khẩu khởi tạo. Login, Logout và Refresh có điều kiện riêng theo `API/ACCOUNT_AUTHORIZATION.md`.
+- API yêu cầu xác thực phải kiểm tra Access Token hợp lệ và trạng thái tài khoản hiện tại; ngoại lệ được mô tả tại từng Endpoint.
 - Sử dụng RBAC: mỗi tài khoản có một Role, mỗi Role có thể có nhiều Permission. Backend truy xuất quyền từ Database, không lưu Role/Permission trong JWT.
 - Kiểm tra Permission tương ứng và các giới hạn nghiệp vụ, không chỉ dựa vào tên Role. Kiểm tra quyền sở hữu tài nguyên cá nhân khi cần; không thay thế phân quyền Backend bằng kiểm tra tại Frontend.
-- Bảo vệ CSRF cho xác thực bằng Cookie theo chính sách SameSite và kiểm tra Origin tại `API/ACCOUNT_AUTHORIZATION.md`.
+- Áp dụng biện pháp bảo vệ CSRF phù hợp cho xác thực bằng Cookie.
 - Chi tiết cấu hình Token, Cookie và nghiệp vụ tài khoản được quản lý tại `API/ACCOUNT_AUTHORIZATION.md`.
 
 ## 9. Tài liệu API theo nhóm
 
 | Nhóm | Tài liệu | Trạng thái |
 |---|---|---|
-| A – Quản lý tài khoản và phân quyền | [ACCOUNT_AUTHORIZATION.md](API/ACCOUNT_AUTHORIZATION.md) | Đã chốt thiết kế chính; còn chi tiết triển khai và schema. |
-| B – Dashboard tổng quan giao nhận | Chưa tạo | Chưa hoàn thiện đặc tả. |
+| A – Quản lý tài khoản và phân quyền | [ACCOUNT_AUTHORIZATION.md](API/ACCOUNT_AUTHORIZATION.md) | Đã có đặc tả, còn nội dung Pending. |
 | C – Phân tích hoạt động giao nhận | Chưa tạo | Chưa hoàn thiện đặc tả. |
-| F – Hỗ trợ hệ thống | Chưa tạo | Chưa hoàn thiện đặc tả. |
 
 Các nhóm khác chỉ được bổ sung khi phạm vi được thống nhất. Không lặp lại quy ước chung trong từng tài liệu API.

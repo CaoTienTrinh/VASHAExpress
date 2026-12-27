@@ -41,7 +41,7 @@
 ### Timestamp Management Rules
 
 - Use `TIMESTAMPTZ NOT NULL DEFAULT NOW()` for applicable `created_at` and `updated_at` fields.
-- Use PostgreSQL `gen_random_uuid()` as the default UUID generator for primary key fields.
+- Use PostgreSQL `gen_random_uuid()` as the default generator for UUID primary key fields where specified in `DATABASE_SCHEMA.md`; preserve existing non-UUID and composite primary keys.
 - Set `is_active` to `TRUE` by default for new user accounts.
 - Set `must_change_password` to `TRUE` by default for new user accounts.
 - Use SQLAlchemy to manage timestamp behavior during Backend implementation.
@@ -65,7 +65,6 @@
 
 ## 6. Documentation and Consistency
 
-- Use `API_SPECIFICATION.md` for shared API conventions and the relevant document in `API/` for group-specific endpoint designs.
 - Keep each project document responsible for its own subject. Avoid duplicating detailed information across documents.
 - When a confirmed decision changes, identify which documents or implementation components may need updating.
 - Keep API contracts, database definitions, and integration specifications consistent across Backend and other teams.

@@ -10,7 +10,7 @@ Tài liệu này mô tả **hệ thống cần thực hiện những chức năn
 
 # 2. Functional Scope
 
-Theo tài liệu định hướng chức năng hiện tại, hệ thống được tổ chức thành 6 nhóm nghiệp vụ. Nội dung chi tiết hiện có trong tài liệu bao gồm các nhóm A, B, C và F như bên dưới.
+Phạm vi chức năng hiện tại chỉ gồm nhóm A (11 chức năng) và nhóm C (8 chức năng), tổng cộng 19 chức năng. Nhóm B chưa được xác định lại; các nhóm khác chưa thuộc phạm vi chức năng đã thống nhất.
 
 ## 2.1. Account Management & Authorization
 
@@ -23,7 +23,7 @@ Nhóm chức năng này quản lý tài khoản người dùng, xác thực đă
 | BE-01 | Đăng nhập | Người dùng đăng nhập bằng tài khoản được cấp. |
 | BE-02 | Đăng xuất | Người dùng đăng xuất khỏi hệ thống. |
 | BE-03 | Xem thông tin cá nhân | Người dùng xem thông tin tài khoản hiện tại. |
-| BE-04 | Đổi mật khẩu | Người dùng thay đổi mật khẩu của chính tài khoản đang đăng nhập; bắt buộc đổi mật khẩu khởi tạo trong lần đăng nhập đầu tiên. |
+| BE-04 | Đổi mật khẩu | Người dùng đã đăng nhập thay đổi mật khẩu của chính tài khoản đang sử dụng. |
 | BE-05 | Tạo tài khoản | Admin tạo tài khoản mới và gán vai trò phù hợp, bao gồm vai trò ADMIN. |
 | BE-06 | Xem danh sách tài khoản | Admin xem danh sách tài khoản trong hệ thống. |
 | BE-07 | Xem chi tiết tài khoản | Admin xem thông tin chi tiết của một tài khoản. |
@@ -43,8 +43,6 @@ Nhóm chức năng này quản lý tài khoản người dùng, xác thực đă
 - Tài khoản được kích hoạt lại có thể tiếp tục đăng nhập và sử dụng các chức năng theo quyền được cấp.
 
 **Quy tắc nghiệp vụ:**
-- Tất cả tài khoản phải đổi mật khẩu khởi tạo trước khi sử dụng chức năng nghiệp vụ. Sau khi đổi mật khẩu thành công phải đăng nhập lại.
-- Trước khi hoàn thành yêu cầu đổi mật khẩu khởi tạo, người dùng chỉ được quản lý phiên đăng nhập, xem thông tin cá nhân và đổi mật khẩu; không được sử dụng chức năng nghiệp vụ.
 - Hệ thống cho phép nhiều tài khoản được gán Role ADMIN.
 - Các tài khoản Admin có quyền quản trị ngang nhau.
 - Admin có thể tạo và quản lý các tài khoản Admin khác.
@@ -52,26 +50,11 @@ Nhóm chức năng này quản lý tài khoản người dùng, xác thực đă
 - Không cho phép vô hiệu hóa hoặc thay đổi vai trò của tài khoản Admin đang hoạt động cuối cùng.
 - Hệ thống phải luôn duy trì tối thiểu một tài khoản Admin đang hoạt động và có đủ quyền quản trị.
 
-**Các vai trò mặc định:**
+**Các vai trò hiện tại:**
 - `ADMIN`: Quản trị hệ thống.
 - `USER`: Người dùng thông thường.
 
-## 2.2. Logistics Dashboard
-
-**Nhóm B – Dashboard tổng quan hoạt động giao nhận**
-
-Nhóm chức năng này cung cấp các chỉ số thống kê và thông tin tổng quan về hoạt động giao hàng, lấy hàng, hỗ trợ người dùng theo dõi tình hình vận hành.
-
-| ID | Chức năng | Mô tả |
-|---|---|---|
-| BE-12 | Tổng quan hoạt động giao nhận | Cung cấp các chỉ số tổng quan về hoạt động giao nhận. |
-| BE-13 | Thống kê số lượng giao nhận | Thống kê tổng số đơn hoặc tác vụ giao hàng và lấy hàng. |
-| BE-14 | Thống kê hoạt động theo thời gian | Thống kê số lượng giao nhận theo ngày, giờ hoặc khoảng thời gian. |
-| BE-15 | Thống kê hoạt động theo khu vực | Thống kê số lượng giao nhận theo thành phố và khu vực. |
-| BE-16 | Thống kê shipper | Thống kê tổng số shipper tham gia và mức độ hoạt động. |
-| BE-17 | Bộ lọc Dashboard | Hỗ trợ lọc dữ liệu theo thời gian, khu vực và loại hoạt động. |
-
-## 2.3. Logistics Analytics
+## 2.2. Logistics Analytics
 
 **Nhóm C – Phân tích hoạt động giao nhận**
 
@@ -90,21 +73,6 @@ Nhóm chức năng này tập trung phân tích dữ liệu hoạt động giao 
 
 Kết quả của nhóm chức năng này được Backend cung cấp để Frontend hiển thị và trực quan hóa.
 
-## 2.4. System Support
-
-**Nhóm F – Chức năng hỗ trợ hệ thống**
-
-Nhóm chức năng này cung cấp các thành phần kỹ thuật nền tảng nhằm đảm bảo Backend hoạt động ổn định, thống nhất và thuận tiện trong quá trình tích hợp.
-
-| ID | Chức năng | Mô tả |
-|---|---|---|
-| BE-26 | Kiểm tra dữ liệu request | Validate dữ liệu đầu vào API. |
-| BE-27 | Chuẩn hóa response | Thống nhất định dạng phản hồi từ Backend. |
-| BE-28 | Xử lý lỗi | Xử lý lỗi nghiệp vụ, truy vấn và tích hợp ML. |
-| BE-29 | Logging | Ghi nhận hoạt động và lỗi hệ thống. |
-| BE-30 | API Documentation | Cung cấp tài liệu API. |
-| BE-31 | Health Check | Kiểm tra trạng thái Backend và các kết nối phụ thuộc. |
-
 # 3. Database Scope
 
 Database được sử dụng để lưu trữ và cung cấp dữ liệu phục vụ các nghiệp vụ của hệ thống.
@@ -115,7 +83,7 @@ Tình trạng tài liệu database hiện tại:
 
 - **Account & Authorization Database:** Đã có thiết kế các bảng phục vụ quản lý tài khoản, vai trò và phân quyền.
 - **Operational Database:** Đã có thiết kế
-- **Các cấu trúc dữ liệu phục vụ Dashboard và Analytics:** Cần được xác định dựa trên dữ liệu nghiệp vụ và thiết kế database liên quan.
+- **Các cấu trúc dữ liệu phục vụ Logistics Analytics:** Cần được xác định dựa trên dữ liệu nghiệp vụ và thiết kế database liên quan.
 
 # 4. Scope Boundaries
 
@@ -134,10 +102,9 @@ Một số nhóm chức năng có sự phụ thuộc và cần phối hợp gi�
 | Nhóm chức năng | Thành phần phối hợp | Nội dung phối hợp |
 |---|---|---|
 | Account Management & Authorization | Backend, Frontend | API xác thực, quản lý tài khoản và phân quyền. |
-| Logistics Dashboard | Backend, Frontend, DE | Nguồn dữ liệu, chỉ số thống kê, bộ lọc và cách hiển thị. |
 | Logistics Analytics | Backend, DE, Frontend | Dữ liệu đầu vào, logic phân tích và cách trực quan hóa kết quả. |
-| Machine Learning Integration | Backend, AI Engineer | Sẽ xác định chi tiết khi thống nhất phương án tích hợp ML. |
-| System Support | Backend | Các thành phần kỹ thuật nền tảng của Backend. |
+
+Việc tích hợp Machine Learning cần phối hợp giữa Backend và AI Engineer; chưa xác định thành nhóm chức năng chính thức. Dashboard là nơi Frontend hiển thị kết quả, không phải nhóm chức năng Backend độc lập. Các yêu cầu kỹ thuật dùng chung được quản lý trong `API_SPECIFICATION.md` và `BACKEND_CONTEXT.md`.
 
 # 6. Scope Management
 
@@ -146,6 +113,6 @@ Tài liệu này được sử dụng làm cơ sở xác định phạm vi chứ
 Các nguyên tắc cập nhật:
 
 - Chỉ bổ sung chức năng khi đã có yêu cầu hoặc thống nhất rõ ràng.
-- Giữ nguyên mã định danh chức năng khi cập nhật mô tả hoặc điều chỉnh triển khai.
+- Giữ nguyên mã định danh chức năng khi cập nhật mô tả hoặc điều chỉnh triển khai. BE-12 đến BE-17 và BE-26 đến BE-31 không còn thuộc phạm vi hiện tại; chưa tái sử dụng hoặc đánh lại các mã này.
 - Những nội dung chưa được thống nhất cần được ghi nhận là chưa xác định, không tự mặc định thành yêu cầu chính thức.
 - Khi có thay đổi về phạm vi chức năng, cần cập nhật tài liệu này và các tài liệu liên quan.

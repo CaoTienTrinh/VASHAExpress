@@ -2,7 +2,7 @@
 
 ## 1. Database Overview
 
-Database sử dụng PostgreSQL (định hướng), gồm các nhóm:
+Database sử dụng PostgreSQL, gồm các nhóm:
 
 | Nhóm | Mục đích | Trạng thái |
 |---|---|---|
@@ -40,13 +40,12 @@ Sử dụng mô hình Role-Based Access Control (RBAC):
 
 **Notes:**
 - Không lưu mật khẩu dạng văn bản.
-- `must_change_password = true` yêu cầu đổi mật khẩu khởi tạo trước khi sử dụng chức năng nghiệp vụ; đặt `false` sau khi hoàn thành.
 - `is_active = true`: Tài khoản đang hoạt động.
 - `is_active = false`: Tài khoản đã bị vô hiệu hóa.
 - Admin có thể vô hiệu hóa hoặc kích hoạt lại tài khoản bằng cách cập nhật `is_active`.
 - Không xóa bản ghi tài khoản khi thay đổi trạng thái.
 - Khi vô hiệu hóa tài khoản, Backend phải thu hồi Refresh Token chưa bị thu hồi của tài khoản.
-- Admin khởi tạo bằng Seed Script có `created_by = NULL`, `is_active = true`, `must_change_password = true`.
+- `created_by` có thể NULL đối với tài khoản Admin khởi tạo ban đầu.
 - Nhiều tài khoản có thể được gán cùng một Role ADMIN.
 - Không giới hạn số lượng tài khoản Admin ở mức nghiệp vụ.
 - Không cho phép vô hiệu hóa hoặc thay đổi vai trò của tài khoản Admin đang hoạt động cuối cùng.
@@ -78,8 +77,18 @@ Sử dụng mô hình Role-Based Access Control (RBAC):
 | `code` | `VARCHAR(100)` | Mã quyền, UNIQUE |
 | `description` | `TEXT` | Mô tả quyền |
 
-- `code` phải có ràng buộc UNIQUE.
-- Danh sách Permission chính thức và ánh xạ Role–Permission được quản lý trong tài liệu API của từng nhóm; nhóm A xem `API/ACCOUNT_AUTHORIZATION.md`.
+Một số Permission dự kiến:
+
+| Code | Description |
+|---|---|
+| `user.create` | Tạo tài khoản |
+| `user.view` | Xem tài khoản |
+| `user.update` | Cập nhật tài khoản |
+| `user.status.manage` | Vô hiệu hóa và kích hoạt lại tài khoản |
+| `role.manage` | Quản lý vai trò |
+| `dashboard.view` | Xem Dashboard |
+
+Danh sách Permission có thể được mở rộng theo chức năng hệ thống. `dashboard.view` là mã quyền dự kiến; phạm vi áp dụng và danh sách Permission chính thức của nhóm C chưa được thống nhất.
 
 ### 2.4. Table: `role_permissions`
 
@@ -122,13 +131,13 @@ Bảng lưu thông tin Refresh Token để Backend quản lý việc cấp lại
 
 - Database chỉ lưu `token_hash`, không lưu Refresh Token dạng văn bản gốc.
 - Mỗi tài khoản có tối đa một Refresh Token chưa bị thu hồi tại một thời điểm.
-- Khi đăng nhập mới, Backend thu hồi Refresh Token chưa bị thu hồi trước đó (kể cả đã hết hạn) và tạo token mới trong cùng transaction.
-- Khi đăng xuất hoặc đổi mật khẩu thành công, Backend thu hồi Refresh Token tương ứng. Khi đổi mật khẩu, cập nhật mật khẩu, cờ yêu cầu đổi mật khẩu và thu hồi Token trong cùng transaction.
+- Khi đăng nhập mới, Backend thu hồi Refresh Token chưa bị thu hồi trước đó trước khi tạo token mới.
+- Khi đăng xuất, Backend thu hồi Refresh Token và xóa các Cookie xác thực tương ứng.
 - Khi tài khoản bị vô hiệu hóa, Backend phải thu hồi Refresh Token chưa bị thu hồi của tài khoản.
 - Khi tài khoản được kích hoạt lại, không khôi phục các Refresh Token đã bị thu hồi.
 - Access Token đã được cấp không bị thu hồi trực tiếp.
 - Backend vẫn phải kiểm tra trạng thái tài khoản và quyền truy cập khi xử lý các request yêu cầu xác thực.
-- Thời hạn Token và cơ chế quản lý Token được quy định trong `API/ACCOUNT_AUTHORIZATION.md`.
+- Thời hạn Token và cơ chế Refresh Token Rotation được quản lý trong `API/ACCOUNT_AUTHORIZATION.md`.
 
 **Lưu ý về unique partial index:** Điều kiện `revoked_at IS NULL` xác định token chưa bị thu hồi, không tự kiểm tra `expires_at`. Vì vậy, Backend cần thu hồi bản ghi Refresh Token cũ trước khi tạo bản ghi mới, kể cả khi token cũ đã hết hạn nhưng chưa được đánh dấu thu hồi.
 
