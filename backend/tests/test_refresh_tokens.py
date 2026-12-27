@@ -1,10 +1,12 @@
 from datetime import timedelta
 
-from sqlalchemy import select
+import pytest
+from sqlalchemy import inspect, select
+from sqlalchemy.exc import IntegrityError
 
 from app.core.config import get_settings
 from app.core.security import hash_token, utcnow
-from app.models import RefreshToken
+from app.models import RefreshToken, User
 
 
 def test_login_refresh_logout(client, sessions):
@@ -41,3 +43,26 @@ def test_expired_refresh(client, sessions):
     assert client.post("/api/v1/auth/refresh").status_code == 401
     assert client.post("/api/v1/auth/logout").status_code == 200
     assert not client.cookies
+
+
+def test_refresh_token_indexes(sessions):
+    with sessions() as db:
+        indexes = {i["name"]: i for i in inspect(db.get_bind()).get_indexes("refresh_tokens")}
+        assert indexes["idx_refresh_tokens_user_id"]["column_names"] == ["user_id"]
+        assert not indexes["idx_refresh_tokens_user_id"]["unique"]
+        assert indexes["uq_refresh_tokens_active_user"]["unique"]
+
+        user_id = db.scalar(select(User.id))
+        now = utcnow()
+        # Có thể giữ nhiều token đã thu hồi. Token hết hạn vẫn cần được thu hồi.
+        for i in range(3):
+            db.add(RefreshToken(
+                user_id=user_id, token_hash=hash_token(str(i)),
+                expires_at=now - timedelta(days=1), revoked_at=now if i < 2 else None,
+            ))
+        db.flush()
+        db.add(RefreshToken(
+            user_id=user_id, token_hash=hash_token("new"), expires_at=now + timedelta(days=1),
+        ))
+        with pytest.raises(IntegrityError):
+            db.flush()
