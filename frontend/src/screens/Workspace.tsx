@@ -1,5 +1,5 @@
 import { createElement, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useRouter, useSearchParams } from "next/navigation";
 import { accounts, type Account } from "../services/accounts";
 import { Session, useSession } from "../contexts/Session";
 import { Icon, initials } from "../components/Common";
@@ -116,8 +116,8 @@ function Welcome() {
 export default function Workspace({ user: initial }: { user: Account }) {
   const [user, update] = useState(initial);
   const admin = user.role === "ADMIN";
-  const [params] = useSearchParams(),
-    navigate = useNavigate();
+  const params = useSearchParams(),
+    router = useRouter();
   const requested = params.get("view") || "home";
   const management = admin && ["accounts", "roles"].includes(requested);
   const view =
@@ -145,7 +145,7 @@ export default function Workspace({ user: initial }: { user: Account }) {
     const query = new URLSearchParams(location.search);
     for (const key of ["section", "hour", "day", "end"]) query.delete(key);
     query.set("view", next);
-    navigate(next === "home" ? location.pathname : "?" + query);
+    router.push(next === "home" ? location.pathname : "?" + query);
   }
   const current = (key: string) => (view === key ? "page" : undefined);
   return (

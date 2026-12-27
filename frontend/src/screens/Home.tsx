@@ -1,3 +1,5 @@
+"use client";
+
 import "../styles/homepage.css";
 import "../styles/preferences.css";
 import { useLayoutEffect } from "react";

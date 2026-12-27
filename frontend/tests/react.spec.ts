@@ -139,3 +139,41 @@ test("Admin profile, account creation and first login", async ({ page }) => {
   await expect(page.locator(".va-welcome")).toBeVisible();
   await expect(page).toHaveURL(/vasha-user/);
 });
+
+test("Next.js serves the public homepage before hydration", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
+  try {
+    await page.goto("/");
+    await expect(page.locator(".hero")).toBeVisible();
+    await expect(page.locator(".header-login")).toHaveAttribute(
+      "href",
+      "/login",
+    );
+  } finally {
+    await page.close();
+  }
+});
+
+test("Short links preserve filters and signed-out workspace routes require login", async ({
+  request,
+  page,
+}) => {
+  for (const [path, view] of [
+    ["/dashboard/trends", "analysis"],
+    ["/density", "map"],
+    ["/admin/accounts", "accounts"],
+  ]) {
+    const response = await request.get(path + "?city=Shanghai");
+    const url = new URL(response.url());
+    expect(url.searchParams.get("city")).toBe("Shanghai");
+    expect(url.searchParams.get("view")).toBe(view);
+    if (view === "analysis")
+      expect(url.searchParams.get("section")).toBe("trends");
+  }
+  await page.goto("/workspace");
+  await expect(page.locator("#username")).toBeVisible();
+  await expect(page).toHaveURL(/login\.html$/);
+});

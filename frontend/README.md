@@ -1,6 +1,6 @@
 # VASHA Express · Frontend
 
-Ứng dụng dùng React 19, TypeScript, Vite 7 và React Router. Dự án dùng bản WebAssembly của Rollup để tương thích với các máy Windows hạn chế nạp thư viện native.
+Ứng dụng dùng Next.js 16 App Router, React 19 và TypeScript. Trang chủ và chính sách được dựng sẵn khi build. Đăng nhập, Workspace, Canvas và MapLibre chạy trên trình duyệt để sử dụng phiên demo và các API của trình duyệt.
 
 ## Chạy trên máy cá nhân
 
@@ -11,32 +11,32 @@ npm ci
 npm run dev
 ```
 
-Mở [trang chủ](http://127.0.0.1:3000/) hoặc [đăng nhập](http://127.0.0.1:3000/login). Vite sẽ cập nhật giao diện khi sửa mã nguồn.
+Mở [trang chủ](http://127.0.0.1:3000/) hoặc [đăng nhập](http://127.0.0.1:3000/login). Next.js sẽ cập nhật giao diện khi sửa mã nguồn.
 
-- `npm run build` kiểm tra kiểu TypeScript và tạo `dist/`.
-- `npm run preview` chạy thử bản build. Nếu cần chạy bản tĩnh trên cùng cổng, dừng Vite trước rồi dùng `python -B serve.py` sau khi build. Khi dùng Python, cần build lại sau mỗi lần sửa.
+- `npm run build` kiểm tra kiểu TypeScript và tạo `.next/`.
+- Sau khi build, chạy `npm start` hoặc `npm run preview`. Dừng máy chủ phát triển trước để giải phóng cổng 3000. Lệnh cũ `python -B serve.py` cũng khởi chạy Next.js bằng Node.js.
 - Tài khoản demo và cài đặt tách theo địa chỉ và cổng. Dùng 127.0.0.1 cổng 3000 nếu muốn dùng lại tài khoản đã lưu tại đó.
-- `npm test` sau khi build dùng Chrome đã cài và Playwright với hồ sơ tạm, tự mở máy chủ thử ở cổng 4173. Khi Vite đang chạy, dùng `node tests/spatial.cjs admin` và `node tests/spatial.cjs user` để kiểm tra thêm bản đồ.
-- Khi triển khai máy chủ khác, chuyển các đường dẫn trang về `index.html` và dành riêng `/api` cho Backend. Đảm bảo truy cập trực tiếp các URL cũ như `/dashboard/trends` và `/vasha-admin.html?view=analysis&section=quality` hoạt động.
+- `npm test` sau khi build dùng Chrome đã cài và Playwright với hồ sơ tạm, tự mở máy chủ thử ở cổng 4173. Khi máy chủ Next.js đang chạy, dùng `node tests/spatial.cjs admin` và `node tests/spatial.cjs user` để kiểm tra thêm bản đồ.
+- Khi chuyển từ Vite, chạy lại `npm ci` và `npm run build`. Thư mục `dist/` cũ không còn được sử dụng. Các đường dẫn ngắn trong `next.config.ts` chuyển đến URL .html cũ và giữ tham số truy vấn. Khi triển khai, chuyển tiếp cả đường dẫn `/_next/` đến Next.js.
 
 ## Phân chia công việc
 
 | Phạm vi | Tệp trong `frontend/` |
 | --- | --- |
-| Điểm vào, đường dẫn cũ và kiểm tra phiên | `index.html`, `src/main.tsx` |
-| Trang chủ và đăng nhập | `src/pages/Home.tsx`, `src/pages/Login.tsx` |
-| Admin và User dùng chung | `src/pages/Workspace.tsx`, `Profile.tsx`, `Accounts.tsx` trong cùng thư mục |
+| Điểm vào, đường dẫn cũ và kiểm tra phiên | `src/app/`, `next.config.ts`, `src/screens/DemoWorkspace.tsx` |
+| Trang chủ và đăng nhập | `src/screens/Home.tsx`, `src/screens/Login.tsx` |
+| Admin và User dùng chung | `src/screens/Workspace.tsx`, `Profile.tsx`, `Accounts.tsx` trong cùng thư mục |
 | Phiên và tài khoản demo | `src/contexts/Session.tsx`, `src/services/accounts.ts` |
-| Phân tích và bản đồ | `src/pages/Dashboard.tsx`, `src/graphics/analysis.js`, `insights.js`, `spatial.js` |
+| Phân tích và bản đồ | `src/screens/Dashboard.tsx`, `src/graphics/analysis.js`, `insights.js`, `spatial.js` |
 | Thành phần chung và ngôn ngữ | `src/components/`, `src/hooks/`, `src/utils/` |
 | CSS, hoạt cảnh, ảnh và thư viện bản đồ | `src/styles/`, `src/graphics/`, `public/` |
-| Chính sách | `src/pages/Terms.tsx`, `Privacy.tsx`, `Storage.tsx` trong cùng thư mục |
+| Chính sách | `src/screens/Terms.tsx`, `Privacy.tsx`, `Storage.tsx` trong cùng thư mục |
 
 Các component React quản lý điều hướng, biểu mẫu, trạng thái và quyền hiển thị. Các mô-đun JavaScript xử lý Canvas, video, MapLibre, dịch giao diện, tùy chọn và mascot. Giữ các thao tác DOM của mô-đun đồ họa trong vùng riêng do React cấp.
 
 ## Kết nối dữ liệu
 
-`src/services/api.ts` tạo Axios client với `VITE_API_BASE_URL` mặc định là `/api`. Đặt URL công khai trong `.env.local` khi nhóm chốt Backend. Mọi biến VITE đều có thể đọc từ trình duyệt. Giữ thông tin truy cập PostgreSQL phía máy chủ. Hiện chưa có hợp đồng REST. Dashboard nhận hàm `report` tùy chọn để chuyển dữ liệu tổng hợp vào bộ vẽ khi đã tích hợp.
+`src/services/api.ts` tạo Axios client với `NEXT_PUBLIC_API_BASE_URL` mặc định là `/api`. Đặt URL công khai trong `.env.local` khi nhóm chốt Backend. Mọi biến NEXT_PUBLIC_ đều có thể đọc từ trình duyệt. Giữ thông tin truy cập PostgreSQL phía máy chủ. Giao diện vẫn dùng tài khoản demo và chưa gọi Backend. Dashboard nhận hàm `report` tùy chọn để chuyển dữ liệu tổng hợp vào bộ vẽ khi đã tích hợp.
 
 Trên trang chủ, **Cài đặt giao diện → Chuyển động** có hai lựa chọn. **Theo thiết bị** tôn trọng chế độ giảm chuyển động của hệ điều hành. **Tạm dừng** dừng hoạt cảnh tự chạy và chuyển động khi rê chuột. Trình duyệt lưu lựa chọn trong `localStorage` với khóa `vasha-home-motion` (`auto` hoặc `paused`). Các trang khác không dùng tùy chọn này.
 

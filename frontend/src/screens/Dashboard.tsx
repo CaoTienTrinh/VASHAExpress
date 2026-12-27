@@ -1,4 +1,5 @@
-import { Link, useSearchParams } from "react-router-dom";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
 import { Spatial } from "../graphics/spatial";
 import { VashaAnalysis } from "../graphics/analysis";
@@ -44,13 +45,13 @@ function ReportCharts({ report }: { report: ReportProvider }) {
   return <div ref={ref} style={{ display: "contents" }} />;
 }
 export default function Dashboard({ report }: { report?: ReportProvider }) {
-  const [params] = useSearchParams();
+  const params = useSearchParams();
   const language = useLanguage();
   const id = params.get("section") || "overview";
   const module = Object.hasOwn(Spatial.sections, id);
   const section = module || Object.hasOwn(tabs, id) ? id : "overview";
   function target(next: string) {
-    const search = new URLSearchParams(params);
+    const search = new URLSearchParams(params.toString());
     search.set("view", "analysis");
     if (next === "overview") search.delete("section");
     else search.set("section", next);
@@ -69,7 +70,7 @@ export default function Dashboard({ report }: { report?: ReportProvider }) {
           ([key, label]) => (
             <Link
               key={key}
-              to={target(key)}
+              href={target(key)}
               aria-current={
                 key === (module ? section : "overview") ? "page" : undefined
               }
@@ -91,7 +92,7 @@ export default function Dashboard({ report }: { report?: ReportProvider }) {
             {Object.entries(tabs).map(([key, [label]]) => (
               <Link
                 key={key}
-                to={target(key)}
+                href={target(key)}
                 aria-current={key === section ? "page" : undefined}
               >
                 {label}
