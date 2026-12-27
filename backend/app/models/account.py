@@ -54,7 +54,9 @@ class User(Base):
     must_change_password: Mapped[bool] = mapped_column(server_default=text("true"))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = created_col()
-    updated_at: Mapped[datetime] = created_col()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # selectin: truy vấn riêng, không xung đột với SELECT ... FOR UPDATE
     role: Mapped[Role] = relationship(lazy="selectin")

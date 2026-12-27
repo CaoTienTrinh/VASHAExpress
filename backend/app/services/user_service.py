@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.core import constants as c
 from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.core.logging import logger
-from app.core.security import hash_password, utcnow
+from app.core.security import hash_password
 from app.models import Role, User
 from app.schemas.user import UserCreate, UserUpdate
 from app.services import guards
@@ -63,8 +63,6 @@ def list_users(db: Session, search: str | None, role_id: uuid.UUID | None,
 def create_user(db: Session, actor: User, body: UserCreate) -> User:
     guards.lock_admin_operation(db, actor, c.USER_CREATE)
     role = _get_role(db, body.role_id)
-    if role.name == c.ROLE_ADMIN:
-        guards.require_admin_actor(actor)
     if db.scalar(select(User.id).where(User.username == body.username)):
         raise ConflictError("Username đã tồn tại")
     user = User(
@@ -91,15 +89,11 @@ def update_user(db: Session, actor: User, user_id: uuid.UUID, body: UserUpdate) 
     guards.lock_admin_operation(db, actor, c.USER_UPDATE)
     user = get_user(db, user_id)
     db.refresh(user)
-    if user.role.name == c.ROLE_ADMIN:
-        guards.require_admin_actor(actor)
 
     new_role_id = changes.pop("role_id", None)
     if new_role_id is not None and new_role_id != user.role_id:
         new_role = _get_role(db, new_role_id)
-        if new_role.name == c.ROLE_ADMIN:
-            guards.require_admin_actor(actor)
-        elif user.role.name == c.ROLE_ADMIN:
+        if user.role.name == c.ROLE_ADMIN:
             if user.id == actor.id:
                 raise ForbiddenError("Admin không được tự hạ vai trò của chính mình")
             if user.is_active and guards.count_other_active_admins(db, user) == 0:
@@ -108,7 +102,6 @@ def update_user(db: Session, actor: User, user_id: uuid.UUID, body: UserUpdate) 
 
     for field, value in changes.items():
         setattr(user, field, value)
-    user.updated_at = utcnow()
     db.commit()
     db.refresh(user)
     logger.info("user_updated actor=%s user_id=%s", actor.id, user.id)
@@ -124,8 +117,6 @@ def set_status(db: Session, actor: User, user_id: uuid.UUID, is_active: bool) ->
     )
     if user is None:
         raise NotFoundError("Không tìm thấy tài khoản")
-    if user.role.name == c.ROLE_ADMIN:
-        guards.require_admin_actor(actor)
 
     if not is_active:
         if user.id == actor.id:
@@ -137,6 +128,5 @@ def set_status(db: Session, actor: User, user_id: uuid.UUID, is_active: bool) ->
 
     if user.is_active != is_active:
         user.is_active = is_active
-        user.updated_at = utcnow()
     db.commit()
     logger.info("user_status actor=%s user_id=%s is_active=%s", actor.id, user_id, is_active)

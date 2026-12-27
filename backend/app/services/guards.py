@@ -16,16 +16,19 @@ def lock_admin_operation(db: Session, actor: User, permission: str) -> None:
     db.refresh(actor)
     if not actor.is_active:
         raise UnauthorizedError("Tài khoản đã bị vô hiệu hóa")
+    if actor.must_change_password:
+        raise ForbiddenError("Bạn phải đổi mật khẩu khởi tạo trước")
     db.refresh(actor.role)
+    require_admin_actor(actor)
     db.refresh(actor.role, ["permissions"])
     if permission not in {p.code for p in actor.role.permissions}:
         raise ForbiddenError("Bạn không có quyền thực hiện thao tác này")
 
 
 def require_admin_actor(actor: User) -> None:
-    """Vai trò tự tạo dù có quyền cũng không được tác động lên Admin."""
+    """Chỉ tài khoản ADMIN được thực hiện thao tác quản trị."""
     if actor.role.name != ROLE_ADMIN:
-        raise ForbiddenError("Chỉ Admin được thực hiện thao tác trên tài khoản hoặc vai trò Admin")
+        raise ForbiddenError("Chỉ Admin được thực hiện thao tác quản trị")
 
 
 def count_other_active_admins(db: Session, user: User) -> int:

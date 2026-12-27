@@ -53,8 +53,6 @@ def update_role(db: Session, actor: User, role_id: uuid.UUID, body: RoleUpdate) 
     guards.lock_admin_operation(db, actor, c.ROLE_MANAGE)
     role = get_role(db, role_id)
     db.refresh(role)
-    if role.name == c.ROLE_ADMIN:
-        guards.require_admin_actor(actor)
     name = changes.get("name")
     if name is not None and name != role.name:
         if role.name in c.DEFAULT_ROLES:
@@ -86,8 +84,6 @@ def set_role_permissions(db: Session, actor: User, role_id: uuid.UUID,
     guards.lock_admin_operation(db, actor, c.PERMISSION_MANAGE)
     role = get_role(db, role_id)
     db.refresh(role, ["permissions"])
-    if role.name == c.ROLE_ADMIN:
-        guards.require_admin_actor(actor)
 
     wanted = set(permission_ids)
     permissions = list(db.scalars(

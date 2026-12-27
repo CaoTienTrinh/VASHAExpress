@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.cookies import clear_auth_cookies
-from app.api.deps import CurrentUser, DbSession, require_permission
+from app.api.deps import CurrentUser, DbSession, require_admin_permission
 from app.core import constants as c
 from app.core.responses import ApiResponse, ok
 from app.models import User
@@ -31,12 +31,12 @@ def change_password(body: ChangePasswordRequest, response: Response, db: DbSessi
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=ApiResponse[UserDetail])
 def create_user(body: UserCreate, db: DbSession,
-                actor: Annotated[User, Depends(require_permission(c.USER_CREATE))]):
+                actor: Annotated[User, Depends(require_admin_permission(c.USER_CREATE))]):
     return ok(user_service.create_user(db, actor, body), "Tạo tài khoản thành công")
 
 
 @router.get("", response_model=ApiResponse[UserPage],
-            dependencies=[Depends(require_permission(c.USER_VIEW))])
+            dependencies=[Depends(require_admin_permission(c.USER_VIEW))])
 def list_users(
     db: DbSession,
     search: Annotated[str | None, Query(max_length=255)] = None,
@@ -49,19 +49,19 @@ def list_users(
 
 
 @router.get("/{user_id}", response_model=ApiResponse[UserDetail],
-            dependencies=[Depends(require_permission(c.USER_VIEW))])
+            dependencies=[Depends(require_admin_permission(c.USER_VIEW))])
 def user_detail(user_id: uuid.UUID, db: DbSession):
     return ok(user_service.get_user(db, user_id))
 
 
 @router.patch("/{user_id}", response_model=ApiResponse[UserDetail])
 def update_user(user_id: uuid.UUID, body: UserUpdate, db: DbSession,
-                actor: Annotated[User, Depends(require_permission(c.USER_UPDATE))]):
+                actor: Annotated[User, Depends(require_admin_permission(c.USER_UPDATE))]):
     return ok(user_service.update_user(db, actor, user_id, body), "Cập nhật tài khoản thành công")
 
 
 @router.patch("/{user_id}/status", response_model=ApiResponse[None])
 def update_status(user_id: uuid.UUID, body: UserStatusUpdate, db: DbSession,
-                  actor: Annotated[User, Depends(require_permission(c.USER_STATUS_MANAGE))]):
+                  actor: Annotated[User, Depends(require_admin_permission(c.USER_STATUS_MANAGE))]):
     user_service.set_status(db, actor, user_id, body.is_active)
     return ok(message="Cập nhật trạng thái tài khoản thành công")

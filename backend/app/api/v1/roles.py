@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
-from app.api.deps import DbSession, require_permission
+from app.api.deps import DbSession, require_admin_permission
 from app.core import constants as c
 from app.core.responses import ApiResponse, ok
 from app.models import User
@@ -13,8 +13,8 @@ from app.services import role_service
 
 router = APIRouter(tags=["Vai trò và phân quyền"])
 
-RoleManager = Annotated[User, Depends(require_permission(c.ROLE_MANAGE))]
-PermissionManager = Annotated[User, Depends(require_permission(c.PERMISSION_MANAGE))]
+RoleManager = Annotated[User, Depends(require_admin_permission(c.ROLE_MANAGE))]
+PermissionManager = Annotated[User, Depends(require_admin_permission(c.PERMISSION_MANAGE))]
 
 
 @router.get("/roles", response_model=ApiResponse[list[RoleOut]])

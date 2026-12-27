@@ -9,6 +9,7 @@ from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models import User
+from app.services.guards import require_admin_actor
 
 access_cookie = APIKeyCookie(name=ACCESS_COOKIE, auto_error=False)
 refresh_cookie = APIKeyCookie(name=REFRESH_COOKIE, auto_error=False)
@@ -37,6 +38,15 @@ def require_permission(code: str):
             raise ForbiddenError("Bạn phải đổi mật khẩu khởi tạo trước")
         if code not in {p.code for p in user.role.permissions}:
             raise ForbiddenError("Bạn không có quyền thực hiện thao tác này")
+        return user
+
+    return checker
+
+
+def require_admin_permission(code: str):
+    """BE-05 đến BE-11 yêu cầu cả vai trò ADMIN và quyền tương ứng."""
+    def checker(user: Annotated[User, Depends(require_permission(code))]) -> User:
+        require_admin_actor(user)
         return user
 
     return checker

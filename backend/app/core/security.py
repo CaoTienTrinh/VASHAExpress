@@ -1,6 +1,7 @@
 import hashlib
 import secrets
 import uuid
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -31,10 +32,19 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: uuid.UUID) -> str:
-    now = utcnow()
-    payload = {"sub": str(user_id), "iat": now, "exp": now + timedelta(seconds=ACCESS_TOKEN_TTL)}
-    return jwt.encode(payload, get_settings().jwt_secret, algorithm=JWT_ALGORITHM)
+@dataclass(frozen=True)
+class IssuedToken:
+    value: str = field(repr=False)
+    expires_at: datetime
+
+
+def create_access_token(user_id: uuid.UUID) -> IssuedToken:
+    # JWT lưu exp với độ chính xác đến giây.
+    now = utcnow().replace(microsecond=0)
+    expires_at = now + timedelta(seconds=ACCESS_TOKEN_TTL)
+    payload = {"sub": str(user_id), "iat": now, "exp": expires_at}
+    value = jwt.encode(payload, get_settings().jwt_secret, algorithm=JWT_ALGORITHM)
+    return IssuedToken(value, expires_at)
 
 
 def decode_access_token(token: str) -> uuid.UUID:

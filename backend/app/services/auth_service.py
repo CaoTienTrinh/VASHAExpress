@@ -28,7 +28,7 @@ def revoke_refresh_tokens(db: Session, user_id) -> None:
     )
 
 # kiểm tra thông tin tạo phiên đăng nhập
-def login(db: Session, username: str, password: str) -> tuple[User, str, str]:
+def login(db: Session, username: str, password: str) -> tuple[User, security.IssuedToken, security.IssuedToken]:
     user = _lock_user(db, User.username == username)
     password_ok = security.verify_password(password, user.password_hash if user else security.DUMMY_HASH)
     if user is None or not password_ok or not user.is_active:
@@ -37,12 +37,14 @@ def login(db: Session, username: str, password: str) -> tuple[User, str, str]:
 
     revoke_refresh_tokens(db, user.id)
     now = security.utcnow()
-    refresh_token = security.generate_refresh_token()
+    refresh_token = security.IssuedToken(
+        security.generate_refresh_token(), now + timedelta(seconds=REFRESH_TOKEN_TTL)
+    )
     db.add(RefreshToken(
         user_id=user.id,
-        token_hash=security.hash_token(refresh_token),
+        token_hash=security.hash_token(refresh_token.value),
         created_at=now,
-        expires_at=now + timedelta(seconds=REFRESH_TOKEN_TTL),
+        expires_at=refresh_token.expires_at,
     ))
     user.last_login_at = now
     db.commit()
@@ -61,7 +63,7 @@ def logout(db: Session, refresh_token: str | None) -> None:
     db.commit()
 
 # cấp access token mới 
-def refresh(db: Session, refresh_token: str | None) -> str:
+def refresh(db: Session, refresh_token: str | None) -> security.IssuedToken:
     error = UnauthorizedError("Refresh Token không hợp lệ, vui lòng đăng nhập lại")
     if not refresh_token:
         raise error
@@ -89,7 +91,6 @@ def change_password(db: Session, user_id, current_password: str, new_password: s
         raise BadRequestError("Mật khẩu mới phải khác mật khẩu hiện tại")
     user.password_hash = security.hash_password(new_password)
     user.must_change_password = False
-    user.updated_at = security.utcnow()
     revoke_refresh_tokens(db, user.id)
     db.commit()
     logger.info("password_changed user_id=%s", user.id)

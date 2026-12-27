@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Response
 
-from app.api.cookies import clear_auth_cookies, set_access_cookie, set_refresh_cookie
+from app.api.cookies import clear_auth_cookies, set_token_cookie
+from app.core.constants import ACCESS_COOKIE, REFRESH_COOKIE
 from app.api.deps import DbSession, RefreshCookie
 from app.core.responses import ApiResponse, ok
 from app.schemas.auth import LoginRequest
@@ -13,8 +14,8 @@ router = APIRouter(prefix="/auth", tags=["Xác thực"])
 @router.post("/login", response_model=ApiResponse[ProfileOut])
 def login(body: LoginRequest, response: Response, db: DbSession):
     user, access, refresh = auth_service.login(db, body.username, body.password)
-    set_access_cookie(response, access)
-    set_refresh_cookie(response, refresh)
+    set_token_cookie(response, ACCESS_COOKIE, access)
+    set_token_cookie(response, REFRESH_COOKIE, refresh)
     return ok(user, "Đăng nhập thành công")
 
 
@@ -27,5 +28,5 @@ def logout(response: Response, db: DbSession, token: RefreshCookie):
 
 @router.post("/refresh", response_model=ApiResponse[None])
 def refresh(response: Response, db: DbSession, token: RefreshCookie):
-    set_access_cookie(response, auth_service.refresh(db, token))
+    set_token_cookie(response, ACCESS_COOKIE, auth_service.refresh(db, token))
     return ok(message="Làm mới Access Token thành công")
