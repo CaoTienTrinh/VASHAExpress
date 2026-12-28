@@ -1,0 +1,9 @@
+*
+!requirements.txt
+!app/
+!app/**/*.py
+!scripts/
+!scripts/**/*.py
+!database/
+!database/scripts/
+!database/scripts/*.sql
