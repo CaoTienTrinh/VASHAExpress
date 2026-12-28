@@ -1,4 +1,3 @@
-import os
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
@@ -18,7 +17,7 @@ def test_admin_cannot_disable_or_demote_self(client, admin):
     assert client.patch(path, json={"role_id": user_role}).status_code == 403
 
 
-@pytest.mark.skipif(not os.getenv("TEST_ACCOUNT_DATABASE_URL"), reason="Cần PostgreSQL để kiểm tra advisory lock")
+@pytest.mark.parametrize("account_engine", ["postgresql"], indirect=True)
 def test_concurrent_admin_deactivation(sessions, admin):
     with sessions() as db:
         other = User(username="other", role_id=admin.role_id,

@@ -76,3 +76,33 @@ Những lần sau, chỉ cần chạy lại Uvicorn. Khi có migration mới, ch
 2. Mở [Swagger UI](http://127.0.0.1:8000/docs), chọn `POST /api/v1/auth/login` → **Try it out** → nhập tài khoản Admin → **Execute**.
 3. Nếu `must_change_password` là `true`, đổi mật khẩu qua `PATCH /api/v1/users/me/password` rồi đăng nhập lại.
 4. Gọi `GET /api/v1/users`. HTTP 200 kèm danh sách tài khoản xác nhận đăng nhập và phân quyền Admin hoạt động.
+
+## 7. Chạy kiểm thử
+
+Từ thư mục `backend`, kích hoạt môi trường ảo và cài thư viện theo mục 1.
+Để chạy toàn bộ bộ kiểm thử, dùng lệnh sau:
+
+```bash
+python -m pytest tests/ -q -r a
+```
+
+Để chạy riêng một file, truyền đường dẫn tới file đó. Ví dụ:
+
+```bash
+python -m pytest tests/test_admin_protection.py -q -r a
+```
+
+### Chuẩn bị database kiểm thử
+
+- **Các ca thông thường** dùng SQLite trong bộ nhớ theo cấu hình mặc định.
+  Pytest tự tạo dữ liệu mẫu.
+- **Ca kiểm tra hai Admin vô hiệu hóa nhau đồng thời** cần PostgreSQL. Để
+  pytest tự khởi động và dọn PostgreSQL tạm, chạy bằng tài khoản thường trong
+  môi trường hỗ trợ Unix socket. PostgreSQL server phải được cài, với
+  `pg_config` trong `PATH` và `initdb`, `pg_ctl` trong thư mục do
+  `pg_config --bindir` trả về. Nếu dùng PostgreSQL có sẵn, đặt
+  `TEST_ACCOUNT_DATABASE_URL` trỏ tới database kiểm thử. Tài khoản kết nối cần
+  quyền tạo schema.
+- **Ca kiểm tra kết nối hai database** cần đặt cả `TEST_ACCOUNT_DATABASE_URL`
+  và `TEST_OPERATIONAL_DATABASE_URL` trỏ tới hai database kiểm thử riêng.
+  Nếu thiếu một trong hai biến, pytest báo ca này là `skipped`.

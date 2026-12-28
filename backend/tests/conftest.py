@@ -1,13 +1,18 @@
 """Mặc định chạy SQLite trong bộ nhớ. TEST_ACCOUNT_DATABASE_URL dùng PostgreSQL với schema riêng."""
 import os
 import secrets
+import shlex
+import shutil
+import subprocess
 import uuid
 from datetime import timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, select
+from sqlalchemy.engine import URL
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.schema import CreateSchema, DropSchema
@@ -37,9 +42,44 @@ def restore_utc(record, context):
     record.created_at = record.created_at.replace(tzinfo=timezone.utc)
 
 
+@pytest.fixture(scope="session")
+def temporary_postgres_url():
+    pg_config = shutil.which("pg_config")
+    if pg_config is None:
+        pytest.fail("Cần cài PostgreSQL server để chạy kiểm thử khóa Admin.", pytrace=False)
+    bin_dir = Path(subprocess.check_output([pg_config, "--bindir"], text=True).strip())
+    initdb = bin_dir / "initdb"
+    pg_ctl = bin_dir / "pg_ctl"
+    if not all(path.is_file() for path in (initdb, pg_ctl)):
+        pytest.fail("Cần PostgreSQL server có initdb và pg_ctl.", pytrace=False)
+
+    with TemporaryDirectory(prefix="vasha-pg-") as directory:
+        data_dir = Path(directory) / "data"
+        log_path = Path(directory) / "postgres.log"
+        subprocess.run(
+            [initdb, "-D", data_dir, "-U", "postgres", "-A", "trust", "--no-locale", "-E", "UTF8"],
+            check=True,
+        )
+        control = [pg_ctl, "-D", data_dir]
+        options = f"-c listen_addresses='' -k {shlex.quote(directory)}"
+        result = subprocess.run([*control, "-l", log_path, "-o", options, "-w", "start"])
+        if result.returncode:
+            log = log_path.read_text() if log_path.exists() else ""
+            pytest.fail(f"Không khởi động được PostgreSQL tạm.\n{log}", pytrace=False)
+        try:
+            yield URL.create(
+                "postgresql+psycopg", username="postgres", database="postgres",
+                query={"host": directory},
+            )
+        finally:
+            subprocess.run([*control, "-m", "fast", "-w", "stop"], check=True)
+
+
 @pytest.fixture
-def account_engine():
+def account_engine(request):
     url = os.getenv("TEST_ACCOUNT_DATABASE_URL")
+    if not url and getattr(request, "param", None) == "postgresql":
+        url = request.getfixturevalue("temporary_postgres_url")
     if url:
         schema = "test_accounts_" + uuid.uuid4().hex
         db = create_engine(url, connect_args={"options": f"-csearch_path={schema}"})
