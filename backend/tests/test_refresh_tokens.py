@@ -1,3 +1,4 @@
+"""Kiểm tra vòng đời refresh token và các chỉ mục bảo vệ phiên đăng nhập."""
 from datetime import timedelta
 
 import pytest
@@ -10,7 +11,9 @@ from app.models import RefreshToken, User
 
 
 def test_login_refresh_logout(client, sessions):
+    """Kiểm tra phiên cũ bị thu hồi, làm mới access token và từ chối refresh token sau logout."""
     credentials = dict(username="admin", password=get_settings().seed_admin_password)
+    # Lần đăng nhập thứ hai tạo token mới để kiểm tra token cũ đã bị thu hồi.
     for _ in range(2):
         assert client.post("/api/v1/auth/login", json=credentials).status_code == 200
     token = client.cookies["refresh_token"]

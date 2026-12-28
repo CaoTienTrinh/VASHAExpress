@@ -13,6 +13,7 @@ def lock_admin_operation(db: Session, actor: User, permission: str) -> None:
     Nhờ vậy hai Admin thao tác lên nhau cùng lúc không thể làm mất hết Admin.
     """
     db.execute(select(func.pg_advisory_xact_lock(ADMIN_LOCK_KEY)))
+    # Trong lúc chờ khóa, thao tác khác có thể đã đổi trạng thái hoặc quyền của actor.
     db.refresh(actor)
     if not actor.is_active:
         raise UnauthorizedError("Tài khoản đã bị vô hiệu hóa")
@@ -32,6 +33,7 @@ def require_admin_actor(actor: User) -> None:
 
 
 def count_other_active_admins(db: Session, user: User) -> int:
+    """Đếm Admin đang hoạt động ngoài tài khoản là đối tượng của thao tác."""
     stmt = (
         select(func.count(User.id))
         .join(Role, User.role_id == Role.id)

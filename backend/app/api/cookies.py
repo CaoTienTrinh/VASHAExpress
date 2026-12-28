@@ -1,3 +1,4 @@
+"""Dùng chung cấu hình khi đặt và xóa cookie xác thực."""
 from fastapi import Response
 
 from app.core.config import get_settings
@@ -10,6 +11,7 @@ def _options() -> dict:
 
 
 def set_token_cookie(response: Response, name: str, token: IssuedToken) -> None:
+    """Tính thời gian sống của cookie theo số giây còn lại của token."""
     remaining = max(0, int((token.expires_at - utcnow()).total_seconds()))
     response.set_cookie(name, token.value, max_age=remaining, **_options())
 

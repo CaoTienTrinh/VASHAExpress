@@ -11,13 +11,16 @@ class Base(DeclarativeBase):
 
 
 def uuid_pk() -> Mapped[uuid.UUID]:
+    """Khai báo khóa chính UUID với giá trị mặc định do database sinh."""
     return mapped_column(primary_key=True, server_default=text("gen_random_uuid()"))
 
 
 def created_col() -> Mapped[datetime]:
+    """Khai báo cột thời điểm tạo có múi giờ và mặc định lấy giờ từ database."""
     return mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+# Bảng trung gian cho quan hệ nhiều-nhiều giữa vai trò và quyền.
 role_permissions = Table(
     "role_permissions",
     Base.metadata,
@@ -43,6 +46,7 @@ class Role(Base):
 
 
 class User(Base):
+    """Lưu thông tin tài khoản, vai trò và trạng thái đăng nhập."""
     __tablename__ = "users"
     id: Mapped[uuid.UUID] = uuid_pk()
     username: Mapped[str] = mapped_column(String(100), unique=True)
@@ -63,7 +67,9 @@ class User(Base):
 
 
 class RefreshToken(Base):
+    """Lưu bản băm refresh token và các mốc hết hạn, sử dụng, thu hồi."""
     __tablename__ = "refresh_tokens"
+    # Index duy nhất chỉ áp dụng cho token chưa thu hồi, kể cả token đã hết hạn.
     __table_args__ = (
         Index(
             "uq_refresh_tokens_active_user", "user_id", unique=True,

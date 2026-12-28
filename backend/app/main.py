@@ -1,3 +1,4 @@
+"""Điểm vào của ứng dụng FastAPI."""
 from fastapi import FastAPI
 
 from app.api.v1.router import api_router
@@ -7,6 +8,7 @@ from app.core.middleware import register_middleware
 
 
 def create_app() -> FastAPI:
+    """Khởi tạo ứng dụng, đăng ký middleware, trình xử lý lỗi và router API."""
     setup_logging()
     app = FastAPI(
         title="Logistics Backend API",

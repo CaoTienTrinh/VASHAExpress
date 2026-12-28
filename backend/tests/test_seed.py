@@ -1,3 +1,4 @@
+"""Kiểm tra chạy lại seed vẫn giữ dữ liệu khởi tạo nhất quán."""
 from sqlalchemy import select
 
 from app.core.constants import ESSENTIAL_ADMIN_PERMISSIONS

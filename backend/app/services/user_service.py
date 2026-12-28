@@ -1,3 +1,4 @@
+"""Thực hiện truy vấn, cập nhật và quản lý trạng thái tài khoản."""
 import math
 import uuid
 
@@ -30,6 +31,7 @@ def _get_role(db: Session, role_id: uuid.UUID) -> Role:
 
 def list_users(db: Session, search: str | None, role_id: uuid.UUID | None,
                is_active: bool | None, page: int, page_size: int) -> dict:
+    """Dùng cùng bộ lọc cho truy vấn tổng số và truy vấn dữ liệu của trang."""
     conditions = []
     if search:
         conditions.append(or_(
@@ -61,6 +63,7 @@ def list_users(db: Session, search: str | None, role_id: uuid.UUID | None,
 
 
 def create_user(db: Session, actor: User, body: UserCreate) -> User:
+    """Tạo tài khoản đang hoạt động và yêu cầu đổi mật khẩu ở lần đăng nhập đầu."""
     guards.lock_admin_operation(db, actor, c.USER_CREATE)
     role = _get_role(db, body.role_id)
     if db.scalar(select(User.id).where(User.username == body.username)):
@@ -83,6 +86,8 @@ def create_user(db: Session, actor: User, body: UserCreate) -> User:
 
 
 def update_user(db: Session, actor: User, user_id: uuid.UUID, body: UserUpdate) -> User:
+    """Cập nhật các trường được gửi và bảo vệ vai trò của Admin đang hoạt động cuối cùng."""
+    # Chỉ lấy trường client gửi để PATCH giữ nguyên các trường bị bỏ qua.
     changes = body.model_dump(exclude_unset=True)
     if not changes:
         raise BadRequestError("Không có dữ liệu cần cập nhật")
@@ -109,6 +114,7 @@ def update_user(db: Session, actor: User, user_id: uuid.UUID, body: UserUpdate) 
 
 
 def set_status(db: Session, actor: User, user_id: uuid.UUID, is_active: bool) -> None:
+    """Đổi trạng thái tài khoản và thu hồi refresh token khi vô hiệu hóa."""
     guards.lock_admin_operation(db, actor, c.USER_STATUS_MANAGE)
     # Khóa dòng để đăng nhập đồng thời không tạo token sau khi đã vô hiệu hóa
     user = db.scalar(

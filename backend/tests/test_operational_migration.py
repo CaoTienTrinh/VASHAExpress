@@ -1,3 +1,4 @@
+"""Kiểm tra migration tạo bảng đơn hàng khớp với ORM và có thể lùi về revision nền."""
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, inspect
@@ -13,6 +14,7 @@ def test_operational_upgrade_and_downgrade(monkeypatch):
     expected = {"pickup_orders": 19, "delivery_orders": 17}
     assert set(OperationalBase.metadata.tables) == set(expected)
     try:
+        # Nâng từ revision nền rồi hạ về cùng revision để kiểm tra các bảng được gỡ.
         command.upgrade(config, "887e48d1f496")
         command.upgrade(config, "4875631bba56")
         schema = inspect(engine)

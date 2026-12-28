@@ -1,3 +1,4 @@
+"""Kiểm tra vòng đời vai trò và các ràng buộc bảo vệ vai trò mặc định."""
 def test_role_lifecycle(client, admin):
     roles = "/api/v1/roles"
     created = client.post(roles, json={"name": "Staff"})

@@ -1,3 +1,4 @@
+"""Kiểm tra trạng thái health khi kết nối database hoạt động, lỗi hoặc chưa cấu hình."""
 import pytest
 from sqlalchemy.exc import OperationalError
 

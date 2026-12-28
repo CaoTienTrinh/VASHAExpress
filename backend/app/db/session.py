@@ -1,3 +1,4 @@
+"""Quản lý engine và vòng đời session riêng cho Account Database và Operational Database."""
 from collections.abc import Iterator
 
 from sqlalchemy import create_engine
@@ -12,6 +13,7 @@ class OperationalUnavailable(AppError):
 
 
 def _create_engine(url: str):
+    """Tạo engine kiểm tra kết nối trong pool trước khi sử dụng lại."""
     options = {"connect_timeout": 5} if url.startswith("postgresql") else {}
     return create_engine(url, pool_pre_ping=True, hide_parameters=True, connect_args=options)
 
@@ -30,11 +32,13 @@ OperationalSessionLocal = (
 
 
 def get_account_db() -> Iterator[Session]:
+    """Cấp session Account cho dependency và đóng session khi kết thúc."""
     with AccountSessionLocal() as session:
         yield session
 
 
 def get_operational_db() -> Iterator[Session]:
+    """Cấp session Operational hoặc trả lỗi 503 nếu database chưa được cấu hình."""
     if OperationalSessionLocal is None:
         raise OperationalUnavailable("Operational Database chưa được cấu hình")
     with OperationalSessionLocal() as session:

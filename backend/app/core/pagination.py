@@ -1,4 +1,4 @@
-"""Shared request limits and response metadata for numbered pages."""
+"""Dùng chung giới hạn truy vấn và thông tin phản hồi cho phân trang theo số trang."""
 from typing import Generic, Self, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -14,6 +14,7 @@ class PageParams(BaseModel):
 
     @property
     def offset(self) -> int:
+        """Đổi số trang bắt đầu từ 1 thành số dòng cần bỏ qua."""
         return (self.page - 1) * self.page_size
 
 
@@ -28,6 +29,7 @@ class Page(BaseModel, Generic[T]):
 
     @classmethod
     def from_results(cls, items: list, total: int, params: PageParams) -> Self:
+        """Tạo phản hồi phân trang từ dữ liệu một trang và tổng số bản ghi."""
         if len(items) > params.page_size:
             raise ValueError("Repository returned more than one page")
         size = params.page_size

@@ -1,3 +1,4 @@
+"""Cung cấp API hồ sơ cá nhân, đổi mật khẩu và quản trị tài khoản."""
 import uuid
 from typing import Annotated
 
@@ -24,6 +25,7 @@ def my_profile(user: CurrentUser):
 
 @router.patch("/me/password", response_model=ApiResponse[None])
 def change_password(body: ChangePasswordRequest, response: Response, db: AccountDbSession, user: CurrentUser):
+    """Xóa cookie xác thực sau khi đổi mật khẩu để người dùng đăng nhập lại."""
     auth_service.change_password(db, user.id, body.current_password, body.new_password)
     clear_auth_cookies(response)
     return ok(message="Đổi mật khẩu thành công, vui lòng đăng nhập lại")
@@ -45,6 +47,7 @@ def list_users(
     page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ):
+    """Nhận bộ lọc tùy chọn và tham số phân trang để truy vấn danh sách tài khoản."""
     return ok(user_service.list_users(db, search, role_id, is_active, page, page_size))
 
 

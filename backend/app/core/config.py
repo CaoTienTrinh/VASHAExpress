@@ -1,3 +1,4 @@
+"""Đọc cấu hình ứng dụng và kiểm tra URL của hai database."""
 from functools import lru_cache
 
 from pydantic import Field, model_validator
@@ -9,6 +10,7 @@ from sqlalchemy.exc import ArgumentError
 def build_database_url(
     prefix: str, raw_url: str, host: str, port: int, name: str, username: str, password: str,
 ) -> URL:
+    """Ưu tiên URL đầy đủ khi được cung cấp, nếu thiếu thì ghép từ các trường kết nối."""
     if raw_url:
         try:
             url = make_url(raw_url)
@@ -31,6 +33,7 @@ def build_database_url(
 
 
 def database_target(url: URL) -> tuple:
+    """Xác định đích kết nối để so sánh hai URL dù thông tin đăng nhập khác nhau."""
     # Hai tài khoản PostgreSQL khác nhau vẫn có thể kết nối cùng database.
     host = url.query.get("host", url.host) or ""
     port = url.query.get("port", url.port) or 5432
@@ -64,6 +67,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def build_database_urls(self):
+        """Chuẩn hóa URL Account và kiểm tra Operational dùng database riêng nếu được cấu hình."""
         account = build_database_url(
             "ACCOUNT", self.account_database_url, self.account_db_host, self.account_db_port,
             self.account_db_name, self.account_db_username, self.account_db_password,
@@ -83,4 +87,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    """Dùng lại cùng một đối tượng cấu hình trong tiến trình."""
     return Settings()

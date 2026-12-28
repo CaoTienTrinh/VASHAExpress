@@ -1,3 +1,4 @@
+"""Kiểm tra vòng đời tài khoản qua API quản trị."""
 from app.core.security import hash_token
 from app.models import RefreshToken, User
 from sqlalchemy import select

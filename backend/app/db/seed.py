@@ -9,6 +9,7 @@ from app.models import Permission, Role, User
 
 
 def main() -> None:
+    """Bổ sung vai trò và quyền còn thiếu, rồi tạo Admin đầu tiên nếu chưa có tài khoản mang vai trò này."""
     settings = get_settings()
     with AccountSessionLocal() as db:
         roles = {}
@@ -26,6 +27,7 @@ def main() -> None:
                 permission = Permission(code=code, description=description)
                 db.add(permission)
             permissions.append(permission)
+        # Ghi vai trò và quyền mới trong transaction hiện tại trước khi tạo các liên kết.
         db.flush()
 
         admin_role = roles[c.ROLE_ADMIN]

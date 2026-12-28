@@ -1,3 +1,4 @@
+"""Báo trạng thái kết nối của Account Database và Operational Database."""
 from fastapi import APIRouter
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -10,6 +11,7 @@ router = APIRouter(tags=["Hệ thống"])
 
 
 def _check_database(name: str, engine: Engine | None) -> str:
+    """Phân biệt kết nối hoạt động, kết nối lỗi và database chưa được cấu hình."""
     if engine is None:
         return "not_configured"
     try:
@@ -23,6 +25,7 @@ def _check_database(name: str, engine: Engine | None) -> str:
 
 @router.get("/health", response_model=ApiResponse[dict])
 def health():
+    """Trả HTTP 503 khi có database đã cấu hình nhưng không kết nối được."""
     databases = {
         "account": _check_database("account", session.account_engine),
         "operational": _check_database("operational", session.operational_engine),

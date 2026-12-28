@@ -1,4 +1,4 @@
-"""Validate FastAPI response contracts when the application is assembled."""
+"""Cung cấp bộ kiểm tra quy ước khai báo phản hồi và phân trang của FastAPI."""
 import inspect
 from collections.abc import Sequence
 from types import UnionType
@@ -10,12 +10,13 @@ from fastapi.routing import APIRoute
 from .pagination import Page, PageParams
 from .responses import ApiResponse, DataResponse
 
-# Existing lookup endpoints return small arrays used by permission selectors.
+# Danh sách tra cứu cho bộ chọn quyền có thể trả mảng ngắn trực tiếp.
 LOOKUPS = {
     "app.accounts.api.v1.roles.list_roles",
     "app.accounts.api.v1.roles.list_permissions",
     "app.accounts.api.v1.roles.role_permissions",
 }
+# Các route báo cáo này có thể dùng DataResponse nếu thuộc router phân tích.
 REPORTS = {
     "time-trend", "regions", "couriers", "delivery-duration",
     "pickup-duration", "pickup-sla", "spatial-density", "compare-modes",
@@ -23,6 +24,7 @@ REPORTS = {
 
 
 def routes(router: APIRouter):
+    """Duyệt cả router lồng nhau để lấy các route cần kiểm tra."""
     for route in router.routes:
         if isinstance(route, APIRoute):
             yield route
@@ -36,6 +38,7 @@ def subclass(model, base):
 
 
 def check_route(route: APIRoute) -> list[str]:
+    """Kiểm tra model phản hồi và khai báo phân trang, trả danh sách lỗi kèm vị trí endpoint."""
     endpoint = inspect.unwrap(route.endpoint)
     name = f"{endpoint.__module__}.{endpoint.__qualname__}"
     model = route.response_model
@@ -56,6 +59,7 @@ def check_route(route: APIRoute) -> list[str]:
     manual = any(param.name in {"page", "page_size"} for param in route.dependant.query_params)
     listing = ("GET" in route.methods and name not in LOOKUPS and
                (collection or endpoint.__name__.startswith(("list_", "search_"))))
+    # Xét cả kiểu dữ liệu trả về và cách endpoint khai báo tham số phân trang.
     needs_page = paged or paging or manual or listing
 
     errors = []
@@ -75,6 +79,7 @@ def check_route(route: APIRoute) -> list[str]:
 
 
 def validate_controllers(app: FastAPI) -> None:
+    """Kiểm tra toàn bộ route khi được gọi và gom các vi phạm thành một lỗi."""
     errors = [error for route in routes(app.router) for error in check_route(route)]
     if errors:
         raise RuntimeError(

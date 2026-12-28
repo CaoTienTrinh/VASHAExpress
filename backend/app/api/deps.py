@@ -1,3 +1,4 @@
+"""Khai báo dependency FastAPI để lấy session, đọc cookie và kiểm tra quyền truy cập."""
 from typing import Annotated
 
 from fastapi import Depends, Security
@@ -14,8 +15,10 @@ from app.services.guards import require_admin_actor
 access_cookie = APIKeyCookie(name=ACCESS_COOKIE, auto_error=False)
 refresh_cookie = APIKeyCookie(name=REFRESH_COOKIE, auto_error=False)
 
+# FastAPI mở session tương ứng khi endpoint khai báo một trong hai kiểu này.
 AccountDbSession = Annotated[Session, Depends(get_account_db)]
 OperationalDbSession = Annotated[Session, Depends(get_operational_db)]
+# Cookie có thể vắng mặt, service quyết định cách xử lý theo từng thao tác.
 RefreshCookie = Annotated[str | None, Security(refresh_cookie)]
 
 

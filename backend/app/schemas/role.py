@@ -1,3 +1,4 @@
+"""Định nghĩa dữ liệu đầu vào và phản hồi cho API vai trò, phân quyền."""
 import uuid
 from datetime import datetime
 from typing import Annotated
@@ -21,6 +22,7 @@ class RoleUpdate(BaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def name_not_null(cls, value):
+        """Cho phép bỏ qua tên khi cập nhật và từ chối tên được gửi dưới dạng null."""
         if value is None:
             raise ValueError("Không được để null")
         return value
@@ -42,5 +44,6 @@ class PermissionOut(BaseModel):
 
 
 class RolePermissionsUpdate(BaseModel):
+    """Chứa toàn bộ ID quyền muốn gán cho vai trò."""
     model_config = ConfigDict(extra="forbid")
     permission_ids: list[uuid.UUID]

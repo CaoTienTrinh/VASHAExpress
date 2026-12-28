@@ -1,4 +1,7 @@
-"""Quản lý vai trò (BE-10) và phân quyền (BE-11)."""
+"""Quản lý vai trò (BE-10) và phân quyền (BE-11).
+
+Trong các thao tác ghi, actor là tài khoản thực hiện yêu cầu.
+"""
 import uuid
 
 from sqlalchemy import func, select
@@ -28,6 +31,7 @@ def get_role(db: Session, role_id: uuid.UUID) -> Role:
 
 
 def _ensure_name_free(db: Session, name: str, exclude_id: uuid.UUID | None = None) -> None:
+    """Kiểm tra trùng tên không phân biệt hoa thường, bỏ qua vai trò đang sửa nếu có exclude_id."""
     stmt = select(Role.id).where(func.lower(Role.name) == name.lower())
     if exclude_id:
         stmt = stmt.where(Role.id != exclude_id)
@@ -36,6 +40,7 @@ def _ensure_name_free(db: Session, name: str, exclude_id: uuid.UUID | None = Non
 
 
 def create_role(db: Session, actor: User, body: RoleCreate) -> Role:
+    """Kiểm tra quyền quản trị và tạo vai trò với tên chưa được sử dụng."""
     guards.lock_admin_operation(db, actor, c.ROLE_MANAGE)
     _ensure_name_free(db, body.name)
     role = Role(name=body.name, description=body.description)
@@ -47,6 +52,7 @@ def create_role(db: Session, actor: User, body: RoleCreate) -> Role:
 
 
 def update_role(db: Session, actor: User, role_id: uuid.UUID, body: RoleUpdate) -> Role:
+    """Cập nhật các trường được gửi, giữ tên của vai trò mặc định."""
     changes = body.model_dump(exclude_unset=True)
     if not changes:
         raise BadRequestError("Không có dữ liệu cần cập nhật")
@@ -66,6 +72,7 @@ def update_role(db: Session, actor: User, role_id: uuid.UUID, body: RoleUpdate) 
 
 
 def delete_role(db: Session, actor: User, role_id: uuid.UUID) -> None:
+    """Xóa vai trò tùy chỉnh khi vai trò đó không được gán cho tài khoản nào."""
     guards.lock_admin_operation(db, actor, c.ROLE_MANAGE)
     role = get_role(db, role_id)
     if role.name in c.DEFAULT_ROLES:
@@ -81,10 +88,12 @@ def delete_role(db: Session, actor: User, role_id: uuid.UUID) -> None:
 
 def set_role_permissions(db: Session, actor: User, role_id: uuid.UUID,
                          permission_ids: list[uuid.UUID]) -> list[Permission]:
+    """Thay toàn bộ quyền của vai trò bằng các ID được gửi và bảo vệ quyền thiết yếu của Admin."""
     guards.lock_admin_operation(db, actor, c.PERMISSION_MANAGE)
     role = get_role(db, role_id)
     db.refresh(role, ["permissions"])
 
+    # Gộp ID trùng để so sánh số quyền yêu cầu với số quyền tìm được.
     wanted = set(permission_ids)
     permissions = list(db.scalars(
         select(Permission).where(Permission.id.in_(wanted)).order_by(Permission.code)

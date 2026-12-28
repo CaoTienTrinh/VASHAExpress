@@ -1,3 +1,4 @@
+"""Kiểm tra API thay đổi trạng thái chỉ chấp nhận Origin được cấu hình."""
 def test_origin_required(client):
     del client.headers["origin"]
     path = "/api/v1/auth/logout"

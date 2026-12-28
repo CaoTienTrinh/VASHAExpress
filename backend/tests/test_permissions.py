@@ -1,3 +1,4 @@
+"""Kiểm tra API quản trị yêu cầu đồng thời vai trò Admin và đúng quyền."""
 from uuid import uuid4
 
 import pytest
@@ -49,8 +50,10 @@ def test_missing_permission(client, sessions, admin):
 
 
 def test_recheck_demoted_actor_after_lock(sessions, admin):
+    """Mô phỏng vai trò thay đổi trong session khác để kiểm tra guard đọc lại quyền."""
     with sessions() as db:
         actor = db.get(User, admin.id)
+        # Giữ actor trong session đầu, rồi đổi vai trò qua một session khác.
         db.commit()
         with sessions() as other:
             role = other.scalar(select(Role).where(Role.name == "USER"))

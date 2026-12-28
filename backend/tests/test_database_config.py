@@ -1,3 +1,4 @@
+"""Kiểm tra cách dựng URL, độ ưu tiên cấu hình và việc tách hai database."""
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import make_url

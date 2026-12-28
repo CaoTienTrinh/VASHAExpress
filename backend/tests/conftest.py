@@ -44,6 +44,7 @@ def restore_utc(record, context):
 
 @pytest.fixture(scope="session")
 def temporary_postgres_url():
+    """Khởi động một PostgreSQL tạm qua Unix socket cho bài test cần hành vi khóa thật."""
     pg_config = shutil.which("pg_config")
     if pg_config is None:
         pytest.fail("Cần cài PostgreSQL server để chạy kiểm thử khóa Admin.", pytrace=False)
@@ -77,6 +78,7 @@ def temporary_postgres_url():
 
 @pytest.fixture
 def account_engine(request):
+    """Chuẩn bị Account Database kiểm thử bằng schema PostgreSQL riêng hoặc SQLite trong bộ nhớ."""
     url = os.getenv("TEST_ACCOUNT_DATABASE_URL")
     if not url and getattr(request, "param", None) == "postgresql":
         url = request.getfixturevalue("temporary_postgres_url")
@@ -103,6 +105,7 @@ def account_engine(request):
     def configure(conn, _):
         conn.execute("PRAGMA foreign_keys=ON")
         conn.create_function("gen_random_uuid", 0, lambda: uuid.uuid4().hex)
+        # Hàm giả giúp chạy luồng CRUD. Bài test đồng thời dùng khóa PostgreSQL thật.
         conn.create_function("pg_advisory_xact_lock", 1, lambda key: 1)
 
     Base.metadata.create_all(db)
@@ -116,6 +119,7 @@ def account_engine(request):
 
 @pytest.fixture
 def sessions(account_engine, monkeypatch):
+    """Chuyển API và seed sang cùng session factory kiểm thử rồi tạo dữ liệu mặc định."""
     factory = sessionmaker(account_engine, autoflush=False, expire_on_commit=False)
     monkeypatch.setattr(session, "account_engine", account_engine)
     monkeypatch.setattr(session, "AccountSessionLocal", factory)
@@ -126,6 +130,7 @@ def sessions(account_engine, monkeypatch):
 
 @pytest.fixture
 def operational_engine(monkeypatch):
+    """Gắn engine Operational riêng vào module session trong thời gian chạy test."""
     url = os.getenv("TEST_OPERATIONAL_DATABASE_URL")
     if url:
         db = create_engine(url)
@@ -142,12 +147,14 @@ def operational_engine(monkeypatch):
 
 @pytest.fixture
 def client(sessions):
+    """Tạo HTTP client với Origin hợp lệ cho các request kiểm thử thông thường."""
     with TestClient(app, headers={"Origin": "http://testserver"}) as http:
         yield http
 
 
 @pytest.fixture
 def admin(client, sessions):
+    """Chuẩn bị Admin đã qua bước đổi mật khẩu và gắn access cookie cho client."""
     with sessions() as db:
         actor = db.scalar(select(User))
         actor.must_change_password = False

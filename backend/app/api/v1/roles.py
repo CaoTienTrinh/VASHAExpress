@@ -1,3 +1,4 @@
+"""Cung cấp API quản lý vai trò và danh sách quyền của từng vai trò."""
 import uuid
 from typing import Annotated
 
@@ -13,6 +14,7 @@ from app.services import role_service
 
 router = APIRouter(tags=["Vai trò và phân quyền"])
 
+# Cả hai dependency đều yêu cầu vai trò Admin, với mã quyền riêng cho từng nhóm API.
 RoleManager = Annotated[User, Depends(require_admin_permission(c.ROLE_MANAGE))]
 PermissionManager = Annotated[User, Depends(require_admin_permission(c.PERMISSION_MANAGE))]
 
@@ -55,5 +57,6 @@ def role_permissions(role_id: uuid.UUID, db: AccountDbSession, _: PermissionMana
 
 @router.put("/roles/{role_id}/permissions", response_model=ApiResponse[list[PermissionOut]])
 def set_permissions(role_id: uuid.UUID, body: RolePermissionsUpdate, db: AccountDbSession, actor: PermissionManager):
+    """Thay toàn bộ quyền của vai trò bằng danh sách gửi trong request."""
     permissions = role_service.set_role_permissions(db, actor, role_id, body.permission_ids)
     return ok(permissions, "Cập nhật quyền thành công")

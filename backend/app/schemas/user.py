@@ -1,3 +1,4 @@
+"""Định nghĩa dữ liệu đầu vào và các dạng phản hồi cho API tài khoản."""
 import uuid
 from datetime import datetime
 from typing import Annotated
@@ -26,7 +27,7 @@ class UserUpdate(BaseModel):
     @field_validator("full_name", "role_id", mode="before")
     @classmethod
     def not_null(cls, value):
-        # Chỉ email được phép gửi null (để xóa)
+        """Cho phép bỏ qua trường trong PATCH và từ chối null đối với họ tên hoặc vai trò."""
         if value is None:
             raise ValueError("Không được để null")
         return value
@@ -53,16 +54,19 @@ class UserBasic(BaseModel):
 
 
 class ProfileOut(UserBasic):
+    """Dữ liệu hồ sơ dùng khi đăng nhập và khi xem tài khoản của mình."""
     is_active: bool
     must_change_password: bool
 
 
 class UserListItem(UserBasic):
+    """Dữ liệu của một tài khoản trong danh sách phân trang."""
     is_active: bool
     created_at: datetime
 
 
 class UserDetail(ProfileOut):
+    """Dữ liệu chi tiết tài khoản, gồm các mốc tạo, cập nhật và đăng nhập."""
     created_at: datetime
     updated_at: datetime
     last_login_at: datetime | None

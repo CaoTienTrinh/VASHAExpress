@@ -1,3 +1,4 @@
+"""Kiểm tra Account và Operational dùng kết nối và vòng đời session riêng."""
 import os
 import runpy
 from contextlib import closing
@@ -33,6 +34,7 @@ def test_engine_bindings_from_settings(monkeypatch, tmp_path):
 
 
 def test_separate_session_lifetimes(sessions, operational_engine):
+    """Kiểm tra đóng session Account vẫn giữ transaction Operational hoạt động."""
     with closing(session.get_operational_db()) as orders:
         operational = next(orders)
         assert operational.get_bind() is operational_engine

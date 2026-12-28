@@ -1,3 +1,4 @@
+"""Kiểm tra đăng nhập lần đầu, đổi mật khẩu và thời hạn của cookie xác thực."""
 from datetime import datetime, timedelta, timezone
 from http.cookies import SimpleCookie
 
@@ -12,7 +13,9 @@ from app.models import RefreshToken, User
 
 
 def test_first_login_and_password_change(client, sessions):
+    """Kiểm tra quyền truy cập trước và sau khi đổi mật khẩu khởi tạo, cùng việc kết thúc phiên cũ."""
     old = get_settings().seed_admin_password
+    # Dùng mốc cố định để kiểm tra updated_at thay đổi sau khi đăng nhập.
     initial = datetime(2020, 1, 1, tzinfo=timezone.utc)
     with sessions() as db:
         user = db.scalar(select(User))
