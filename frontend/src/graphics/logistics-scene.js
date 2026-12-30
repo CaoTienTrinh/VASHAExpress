@@ -3,7 +3,6 @@ customElements.define('logistics-scene', class extends HTMLElement {
   connectedCallback() {
     const video = this.querySelector('video');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const compact = matchMedia('(max-width: 900px)');
     let visible = false;
     let disposed = false;
     let source, request, objectURL;
@@ -23,7 +22,7 @@ customElements.define('logistics-scene', class extends HTMLElement {
     async function update() {
       if (disposed) return;
       const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-      const size = compact.matches || navigator.connection?.saveData ? 'small' : 'large';
+      const size = navigator.connection?.saveData ? 'small' : 'large';
       const url = '/assets/logistics-' + theme + '-' + size + '.mp4';
       if (reduced.matches || source !== url) release();
       if (reduced.matches || !video.canPlayType('video/mp4')) return;
@@ -66,14 +65,12 @@ customElements.define('logistics-scene', class extends HTMLElement {
     const theme = new MutationObserver(update);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     reduced.addEventListener('change', update);
-    compact.addEventListener('change', update);
     document.addEventListener('visibilitychange', update);
     this.cleanup = () => {
       disposed = true;
       intersection.disconnect();
       theme.disconnect();
       reduced.removeEventListener('change', update);
-      compact.removeEventListener('change', update);
       document.removeEventListener('visibilitychange', update);
       video.onplaying = video.onerror = null;
       release();

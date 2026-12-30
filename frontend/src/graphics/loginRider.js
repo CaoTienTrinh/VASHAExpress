@@ -6,10 +6,8 @@ export function attachRider() {
   const headlight = document.getElementById("headlight");
   const themeSwitch = document.getElementById("theme-switch");
 
-  const mobileLogin = matchMedia("(max-width: 720px)");
 
   function positionHeadlight() {
-    if (mobileLogin.matches) return;
     const bounds = panel.getBoundingClientRect();
     const image = mascot.getBoundingClientRect();
     const screen = panel.dataset.screen || "login";
@@ -87,18 +85,8 @@ export function attachRider() {
     dust.replaceChildren();
   }
 
-  function syncRiderLayout() {
-    if (mobileLogin.matches) {
-      stopDrive();
-      delete headlight.dataset.ready;
-      return;
-    }
-    // The static WebP remains visible until the desktop animation is ready.
-    import("./ride.js").catch(() => {});
-    positionHeadlight();
-  }
-  mobileLogin.addEventListener("change", syncRiderLayout);
-  syncRiderLayout();
+  import("./ride.js").catch(() => {});
+  positionHeadlight();
 
   function kickUpDust(direction, speed) {
     const bike = mascot.getBoundingClientRect();
@@ -159,10 +147,9 @@ export function attachRider() {
     const switchingRecovery =
       (panel.dataset.screen === "login" && screen === "forgot") ||
       (panel.dataset.screen === "forgot" && screen === "login");
-    const before = mobileLogin.matches ? null : mascot.getBoundingClientRect();
+    const before = mascot.getBoundingClientRect();
     stopDrive();
     update();
-    if (!before) return;
     const after = mascot.getBoundingClientRect();
     if (
       switchingRecovery &&
@@ -241,7 +228,6 @@ export function attachRider() {
     dispose() {
       stopDrive();
       layoutObserver.disconnect();
-      mobileLogin.removeEventListener("change", syncRiderLayout);
     },
   };
 }

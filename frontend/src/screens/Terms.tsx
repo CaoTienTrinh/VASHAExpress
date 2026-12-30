@@ -94,17 +94,13 @@ export default function Terms() {
                 <span>Tài khoản và phân quyền</span>
               </h2>
               <p>
-                Đổi mật khẩu tạm thời khi đăng nhập lần đầu hoặc sau khi được
-                cấp lại. Không chia sẻ tài khoản hoặc dùng phiên của người khác.
-                Khi quên mật khẩu, liên hệ quản trị viên để được cấp lại. Đăng
-                xuất sau khi làm việc trên từng tab.
+                Đổi mật khẩu khởi tạo trong lần đăng nhập đầu tiên. Không chia
+                sẻ tài khoản. Khi quên mật khẩu, hãy liên hệ quản trị viên. Đăng
+                xuất sau khi làm việc.
               </p>
               <p>
-                Người dùng có thể xem hồ sơ, phân tích và bản đồ theo quyền được
-                cấp. Quản trị viên có thể tạo, cập nhật, cấp lại mật khẩu và vô
-                hiệu hóa tài khoản người dùng. Khi bạn rời nhóm hoặc nghi ngờ có
-                truy cập trái phép, hãy đề nghị quản trị viên kiểm tra và thu
-                hồi quyền khi cần.
+                Người dùng có thể xem hồ sơ, phân tích và bản đồ. Quản trị viên
+                có thể tạo, cập nhật, phân quyền và vô hiệu hóa tài khoản.
               </p>
             </section>
             <section id="muc-3" tabIndex={-1}>

@@ -4,6 +4,7 @@
 *.tsbuildinfo
 .env*
 !.env.example
+!/dev/.env.example
 
 __pycache__/
 *.pyc

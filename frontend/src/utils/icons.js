@@ -1,6 +1,7 @@
 export // Shared, decorative SVGs. Text and aria-labels stay on the owning controls.
 const VashaIcons = (() => {
   const paths = {
+    pipeline:'M2 3h6v6H2z M16 3h6v6h-6z M16 15h6v6h-6z M8 6h8 M5 9v6q0 3 3 3h8',
     home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     analysis:'M3 3v18h18 M8 16v-5m5 5V5m5 11V8',
     map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17m6-14v17',

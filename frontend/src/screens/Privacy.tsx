@@ -78,16 +78,12 @@ export default function Privacy() {
                 <span>Thông tin tài khoản và mục đích sử dụng</span>
               </h2>
               <p>
-                Quản trị viên cấp tài khoản và có thể xem tên hiển thị, tên đăng
-                nhập, email nếu có, vai trò, trạng thái và thông tin tạo tài
-                khoản. Ứng dụng dùng các thông tin này để hiển thị hồ sơ, xác
-                định quyền truy cập và hỗ trợ cấp lại mật khẩu.
+                Quản trị viên quản lý tên đăng nhập, họ tên, email, vai trò và
+                trạng thái tài khoản để kiểm soát quyền truy cập.
               </p>
               <p>
-                Trình duyệt kiểm tra mật khẩu tại chỗ. Khi bạn đổi mật khẩu, ứng
-                dụng lưu giá trị băm để đối chiếu lần sau. Người có quyền truy
-                cập cùng hồ sơ trình duyệt có thể xem hoặc sửa dữ liệu cục bộ.
-                Hãy dùng hồ sơ trình duyệt riêng trên máy dùng chung.
+                Máy chủ xác thực mật khẩu bằng giá trị băm. Trình duyệt dùng
+                cookie HttpOnly để duy trì phiên đăng nhập.
               </p>
             </section>
             <section id="muc-2" tabIndex={-1}>

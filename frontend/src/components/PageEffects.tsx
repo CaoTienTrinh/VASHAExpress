@@ -1,9 +1,14 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { initializeMascot } from "../utils/mascot";
 
-export default function PageEffects({ policy = false }: { policy?: boolean }) {
+export default function PageEffects({
+  policy = false,
+  assistant = true,
+}: {
+  policy?: boolean;
+  assistant?: boolean;
+}) {
   const initialized = useRef(false);
   useLayoutEffect(() => {
     if (initialized.current) return;
@@ -15,10 +20,13 @@ export default function PageEffects({ policy = false }: { policy?: boolean }) {
     }
     void import("../utils/preferences").then(({ initializePreferences }) => {
       initializePreferences();
-      initializeMascot();
+      if (assistant)
+        void import("../utils/mascot").then(({ initializeMascot }) =>
+          initializeMascot(),
+        );
       if (location.hash)
         document.getElementById(location.hash.slice(1))?.scrollIntoView();
     });
-  }, [policy]);
+  }, [policy, assistant]);
   return null;
 }

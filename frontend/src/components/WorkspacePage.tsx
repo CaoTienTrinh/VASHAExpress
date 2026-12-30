@@ -1,11 +1,30 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
-const DemoWorkspace = dynamic(() => import("../screens/DemoWorkspace"), {
-  ssr: false,
-});
+import { useEffect, useState, type ComponentType } from "react";
 
 export default function WorkspacePage() {
-  return <DemoWorkspace />;
+  // The workspace reads browser storage and cannot be rendered on the server.
+  const [Workspace, setWorkspace] = useState<ComponentType | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    import("../screens/AuthenticatedWorkspace").then(
+      ({ default: Screen }) => {
+        if (active) setWorkspace(() => Screen);
+      },
+      () => {
+        if (active) setFailed(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (failed)
+    return <button onClick={() => location.reload()}>Tải lại trang</button>;
+  return Workspace ? (
+    <Workspace />
+  ) : (
+    <p role="status">Đang tải không gian làm việc…</p>
+  );
 }

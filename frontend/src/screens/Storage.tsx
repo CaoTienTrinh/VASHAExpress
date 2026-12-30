@@ -76,17 +76,13 @@ export default function Storage() {
                 <span>Dữ liệu nào còn lại sau khi đăng xuất?</span>
               </h2>
               <p>
-                Phiên đăng nhập (sessionStorage) gồm mã tài khoản và mã phiên
-                bản thông tin đăng nhập của từng tab. Đăng xuất xóa hai mục này
-                trong tab hiện tại. Nếu bạn mở nhiều tab, hãy đăng xuất ở từng
-                tab.
+                Các tab cùng địa chỉ dùng chung cookie đăng nhập. Khi đăng xuất,
+                trình duyệt xóa cookie phiên. Hãy đóng các tab trên máy dùng
+                chung.
               </p>
               <p>
-                Bộ nhớ cục bộ (localStorage) giữ danh sách tài khoản, dữ liệu
-                kiểm tra mật khẩu, chế độ sáng hoặc tối và ngôn ngữ. Các mục này
-                không có thời hạn tự xóa do ứng dụng đặt và có thể còn sau khi
-                đóng trình duyệt. Tài khoản thử không tự đồng bộ sang thiết bị
-                khác.
+                Bộ nhớ cục bộ lưu giao diện, ngôn ngữ và góc nhìn bản đồ. Tài
+                khoản và quyền được lưu trên máy chủ.
               </p>
               <p>
                 Tệp CSV, PNG và ảnh chụp nằm ở nơi bạn lưu trên thiết bị. Đăng
@@ -107,16 +103,12 @@ export default function Storage() {
                 ghi tài khoản.
               </p>
               <p>
-                Xóa dữ liệu trang web sẽ đặt lại toàn bộ tài khoản thử và tùy
-                chọn của trang trong hồ sơ trình duyệt này, kể cả tài khoản của
-                người khác. Hãy thống nhất với nhóm trước khi thực hiện trên máy
-                dùng chung.
+                Xóa dữ liệu trang web sẽ xóa cookie và tùy chọn trên trình duyệt
+                này. Tài khoản trên máy chủ vẫn còn.
               </p>
               <p>
-                Để đặt lại bản thử nghiệm, hãy đăng xuất, đóng các tab VASHA
-                Express, mở phần quản lý dữ liệu trang web trong cài đặt trình
-                duyệt và chọn đúng địa chỉ đang sử dụng. Kiểm tra các ứng dụng
-                khác dùng chung địa chỉ trước khi xác nhận xóa.
+                Để xóa dữ liệu cục bộ, hãy đăng xuất, đóng các tab và chọn đúng
+                địa chỉ trong phần quản lý dữ liệu trang web của trình duyệt.
               </p>
             </section>
             <a href="#dau-trang">

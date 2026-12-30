@@ -2,97 +2,117 @@ export interface Account {
   id: string;
   name: string;
   username: string;
-  role: "ADMIN" | "USER";
-  active: boolean;
-  change: boolean;
+  role: string;
   email: string;
-  created: string;
-  last: string;
-  by: string;
-  credentialRevision?: string;
-  passwordHash?: string;
-  password?: string;
+  change: boolean;
 }
-export const accounts = (() => {
-  const storageKey = "vasha-demo-accounts-v1";
-  const sessionKey = "vasha-demo-account-id";
-  const sessionRevision = "vasha-account-session-revision";
-  const initialAdmin: Account = {
-    id: "u1",
-    name: "Quản trị viên VASHA",
-    username: "admin",
-    passwordHash:
-      "70a2dd7f4d5d46cb33c82b1ced52d4a804d280276419eb302fc24f3ad4469af7",
-    email: "",
-    role: "ADMIN",
-    active: true,
-    change: true,
-    created: "Khởi tạo",
-    last: "Chưa đăng nhập",
-    by: "Khởi tạo",
-  };
-
-  function list(): Account[] {
-    const stored = localStorage.getItem(storageKey);
-    const saved: Account[] = stored ? JSON.parse(stored) : [];
-    const admin = saved.find((account) => account.id === initialAdmin.id);
-    return [
-      admin?.username === initialAdmin.username
-        ? { ...initialAdmin, ...admin }
-        : { ...initialAdmin },
-      ...saved.filter(
-        (account) =>
-          account.id !== initialAdmin.id &&
-          account.role === "USER" &&
-          account.username.toLowerCase() !== initialAdmin.username,
-      ),
-    ];
+export interface Member {
+  id: string;
+  username: string;
+  full_name: string | null;
+  email: string | null;
+  role: { id: string; name: string };
+  is_active: boolean;
+  created_at: string;
+}
+interface Profile extends Omit<Member, "created_at"> {
+  must_change_password: boolean;
+}
+export interface Detail extends Member {
+  must_change_password: boolean;
+  last_login_at: string | null;
+}
+export interface Role {
+  id: string;
+  name: string;
+  description: string | null;
+}
+export interface Permission {
+  id: string;
+  code: string;
+  description: string | null;
+}
+export interface UserPage {
+  items: Member[];
+  pagination: { total_items: number; total_pages: number };
+}
+const root = "/api/v1/";
+let refreshing: Promise<Response> | undefined;
+export async function authenticatedFetch(url: string, init: RequestInit = {}) {
+  const send = () => fetch(url, { cache: "no-store", ...init });
+  let response = await send();
+  if (response.status === 401) {
+    refreshing ??= fetch(root + "auth/refresh", { method: "POST" }).finally(
+      () => {
+        refreshing = undefined;
+      },
+    );
+    const refresh = await refreshing;
+    response = refresh.ok ? await send() : refresh;
+    if (response.status === 401 && location.pathname !== "/login.html")
+      location.replace("/login.html");
   }
-
+  return response;
+}
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+export async function request<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<T> {
+  const send = path.startsWith("auth/") ? fetch : authenticatedFetch;
+  const response = await send(root + path, {
+    method,
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+    ...(body
+      ? {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : {}),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.success)
+    throw new ApiError(
+      result?.message || "Không kết nối được máy chủ tài khoản.",
+      response.status,
+    );
+  return result.data;
+}
+export function message(error: unknown) {
+  return error instanceof ApiError
+    ? error.message
+    : "Không kết nối được máy chủ tài khoản. Hãy thử lại.";
+}
+function account(p: Profile): Account {
   return {
-    list,
-    async matches(user: Account, password: string) {
-      return user.passwordHash
-        ? user.passwordHash === (await this.hashPassword(password))
-        : user.password === password;
-    },
-    async updatePassword(user: Account, password: string, change: boolean) {
-      user.passwordHash = await this.hashPassword(password);
-      delete user.password;
-      user.change = change;
-      user.credentialRevision = crypto.randomUUID();
-    },
-    async hashPassword(password: string) {
-      const digest = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(password),
-      );
-      return Array.from(new Uint8Array(digest), (value) =>
-        value.toString(16).padStart(2, "0"),
-      ).join("");
-    },
-    save(accounts: Account[]) {
-      localStorage.setItem(storageKey, JSON.stringify(accounts));
-    },
-    current() {
-      const id = sessionStorage.getItem(sessionKey);
-      const revision = sessionStorage.getItem(sessionRevision) ?? "";
-      return list().find(
-        (account) =>
-          account.active &&
-          account.id === id &&
-          (account.credentialRevision ?? "") === revision,
-      );
-    },
-    signIn(account: Account) {
-      sessionStorage.setItem(sessionKey, account.id);
-      sessionStorage.setItem(sessionRevision, account.credentialRevision ?? "");
-    },
-    signOut() {
-      sessionStorage.removeItem(sessionKey);
-      sessionStorage.removeItem(sessionRevision);
-    },
+    id: p.id,
+    name: p.full_name || p.username,
+    email: p.email || "",
+    username: p.username,
+    role: p.role.name,
+    change: p.must_change_password,
   };
-})();
-
-Object.assign(globalThis, { VashaAccounts: accounts });
+}
+export const accounts = {
+  current: () => request<Profile>("users/me").then(account),
+  signIn: (username: string, password: string) =>
+    request<Profile>("auth/login", "POST", { username, password }).then(
+      account,
+    ),
+  signOut: () => request("auth/logout", "POST"),
+  changePassword: (current_password: string, new_password: string) =>
+    request("users/me/password", "PATCH", { current_password, new_password }),
+  update: (
+    id: string,
+    fields: { full_name: string; email: string | null; role_id?: string },
+  ) => request<Detail>("users/" + id, "PATCH", fields),
+};

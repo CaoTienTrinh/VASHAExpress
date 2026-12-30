@@ -22,7 +22,7 @@ export function initializeMascot(){
   const form = get('form'), input = get('input'), send = get('[type=submit]');
   const lang = () => document.documentElement.lang === 'en' ? 'en' : 'vi';
   const t = (vi, en) => lang() === 'en' ? en : vi;
-  const page = () => main?.dataset.view || (document.querySelector('#login-form') ? 'login' :
+  const page = () => main?.dataset.view || (
     document.body.classList.contains('policy') ? 'policy' : 'landing');
   const key = 'vasha-mascot-v1';
   let state = {};
@@ -37,10 +37,6 @@ export function initializeMascot(){
     if (view === 'landing') return [
       t('Chào bạn! Mình là VASHA.\nCùng xem một kiện hàng đi từ kho đến tay người nhận nhé?', 'Hi, I’m VASHA!\nWant to follow a parcel from the warehouse to its destination?'),
       t('Xem hành trình', 'See the journey'), () => document.querySelector('a[href="#he-thong"]').click()
-    ];
-    if (view === 'login') return [
-      t('Chào bạn! Cứ từ từ nhé.\nNếu quên mật khẩu, bạn có thể xem hướng dẫn ngay ở màn hình đăng nhập.', 'Welcome! Take your time.\nIf you forgot your password, help is available on the sign-in screen.'),
-      t('Quên mật khẩu?', 'Forgot password?'), () => document.getElementById('account-help').click()
     ];
     if (view === 'policy') return [
       t('Có nhiều thông tin cần đọc nhỉ?\nBạn có thể chọn từng mục để xem phần mình quan tâm.', 'Quite a bit to read?\nUse the contents to jump to the section you need.'),
@@ -74,7 +70,6 @@ export function initializeMascot(){
     const [text, label, run] = tip();
     reply.textContent = text;
     action.textContent = label;
-    action.hidden = view === 'login' && !document.getElementById('account-help')?.getClientRects().length;
     action.onclick = () => { hide(); run(); };
     form.hidden = !handler || auto;
   }
