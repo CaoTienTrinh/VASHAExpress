@@ -3,7 +3,9 @@
 Các trường *_gps_* ghi thời gian hoặc tọa độ GPS theo từng sự kiện.
 Trường ds là ngày lấy hoặc giao hàng tương ứng với bảng.
 """
-from sqlalchemy import BigInteger, Double, String, Text
+from datetime import datetime
+
+from sqlalchemy import BigInteger, DateTime, Double, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -20,18 +22,18 @@ class PickupOrder(OperationalBase):
     region_id: Mapped[int | None] = mapped_column(BigInteger)
     city: Mapped[str | None] = mapped_column(String(100))
     courier_id: Mapped[int | None] = mapped_column(BigInteger)
-    accept_time: Mapped[str | None] = mapped_column(Text)
-    time_window_start: Mapped[str | None] = mapped_column(Text)
-    time_window_end: Mapped[str | None] = mapped_column(Text)
+    accept_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    time_window_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    time_window_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     lng: Mapped[float | None] = mapped_column(Double)
     lat: Mapped[float | None] = mapped_column(Double)
     aoi_id: Mapped[int | None] = mapped_column(BigInteger)
     aoi_type: Mapped[int | None] = mapped_column(BigInteger)
-    pickup_time: Mapped[str | None] = mapped_column(Text)
-    pickup_gps_time: Mapped[str | None] = mapped_column(Text)
+    pickup_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pickup_gps_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     pickup_gps_lng: Mapped[float | None] = mapped_column(Double)
     pickup_gps_lat: Mapped[float | None] = mapped_column(Double)
-    accept_gps_time: Mapped[str | None] = mapped_column(Text)
+    accept_gps_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     accept_gps_lng: Mapped[float | None] = mapped_column(Double)
     accept_gps_lat: Mapped[float | None] = mapped_column(Double)
     ds: Mapped[int | None] = mapped_column(BigInteger)
@@ -49,12 +51,12 @@ class DeliveryOrder(OperationalBase):
     lat: Mapped[float | None] = mapped_column(Double)
     aoi_id: Mapped[int | None] = mapped_column(BigInteger)
     aoi_type: Mapped[int | None] = mapped_column(BigInteger)
-    accept_time: Mapped[str | None] = mapped_column(Text)
-    accept_gps_time: Mapped[str | None] = mapped_column(Text)
+    accept_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    accept_gps_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     accept_gps_lng: Mapped[float | None] = mapped_column(Double)
     accept_gps_lat: Mapped[float | None] = mapped_column(Double)
-    delivery_time: Mapped[str | None] = mapped_column(Text)
-    delivery_gps_time: Mapped[str | None] = mapped_column(Text)
+    delivery_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    delivery_gps_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     delivery_gps_lng: Mapped[float | None] = mapped_column(Double)
     delivery_gps_lat: Mapped[float | None] = mapped_column(Double)
     ds: Mapped[int | None] = mapped_column(BigInteger)

@@ -54,6 +54,17 @@ python -m alembic -n account upgrade head
 python -m alembic -n operational upgrade head
 ```
 
+### Nạp dữ liệu vào Operational
+
+Sau khi chạy migration Operational, đặt các file CSV vào `data/delivery/` và `data/pickup/`. Từ thư mục `backend`, chọn năm giả lập và kiểm tra CSV trước khi nạp.
+
+```bash
+python -m database.scripts.load_lade --year 2026 --check data/delivery/*.csv data/pickup/*.csv
+python -m database.scripts.load_lade --year 2026 data/delivery/*.csv data/pickup/*.csv
+```
+
+Chạy lệnh thứ hai sau khi kiểm tra thành công. Đối chiếu số dòng đã nạp với số bản ghi trong `delivery_orders` và `pickup_orders`.
+
 ## 5. Khởi tạo Admin và chạy Backend
 
 Chạy seed lần đầu sau khi migration Account thành công.

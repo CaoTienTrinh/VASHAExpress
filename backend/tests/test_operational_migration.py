@@ -1,4 +1,4 @@
-"""Kiểm tra migration tạo bảng đơn hàng khớp với ORM và có thể lùi về revision nền."""
+"""Kiểm tra migration tạo bảng đơn hàng khớp với ORM và có thể lùi về base."""
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, inspect
@@ -14,9 +14,8 @@ def test_operational_upgrade_and_downgrade(monkeypatch):
     expected = {"pickup_orders": 19, "delivery_orders": 17}
     assert set(OperationalBase.metadata.tables) == set(expected)
     try:
-        # Nâng từ revision nền rồi hạ về cùng revision để kiểm tra các bảng được gỡ.
-        command.upgrade(config, "887e48d1f496")
-        command.upgrade(config, "4875631bba56")
+        # Nâng từ base rồi hạ về cùng revision để kiểm tra các bảng được gỡ.
+        command.upgrade(config, "head")
         schema = inspect(engine)
         assert set(schema.get_table_names()) == {"alembic_version", *expected}
         for name, count in expected.items():
@@ -25,7 +24,7 @@ def test_operational_upgrade_and_downgrade(monkeypatch):
             assert [c["name"] for c in columns] == list(OperationalBase.metadata.tables[name].columns.keys())
             assert schema.get_pk_constraint(name)["constrained_columns"] == ["order_id"]
             assert columns[0]["default"] is None
-        command.downgrade(config, "887e48d1f496")
+        command.downgrade(config, "base")
         assert inspect(engine).get_table_names() == ["alembic_version"]
     finally:
         engine.dispose()

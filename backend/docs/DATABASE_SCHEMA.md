@@ -188,7 +188,7 @@ users (1) -------- (N) refresh_tokens
 
 ## 3. Operational Database
 
-Database mặc định `vashaexpress_operational` sử dụng [002_create_operational_schema.sql](../database/scripts/002_create_operational_schema.sql).
+Schema của `vashaexpress_operational` được khởi tạo qua Alembic. Tham khảo [schema SQL](../database/scripts/002_create_operational_schema.sql) và [hướng dẫn nạp dữ liệu](../README.md#nạp-dữ-liệu-vào-operational).
 
 ### 3.1. Table: `pickup_orders`
 
@@ -200,21 +200,21 @@ Database mặc định `vashaexpress_operational` sử dụng [002_create_operat
 | `region_id` | `BIGINT` | Mã khu vực lấy hàng |
 | `city` | `VARCHAR(100)` | Thành phố |
 | `courier_id` | `BIGINT` | Mã nhân viên giao nhận |
-| `accept_time` | `TEXT` | Thời điểm chấp nhận nhiệm vụ |
-| `time_window_start` | `TEXT` | Bắt đầu khung giờ lấy hàng |
-| `time_window_end` | `TEXT` | Kết thúc khung giờ lấy hàng |
+| `accept_time` | `TIMESTAMPTZ` | Thời điểm chấp nhận nhiệm vụ |
+| `time_window_start` | `TIMESTAMPTZ` | Bắt đầu khung giờ lấy hàng |
+| `time_window_end` | `TIMESTAMPTZ` | Kết thúc khung giờ lấy hàng |
 | `lng` | `DOUBLE PRECISION` | Kinh độ địa điểm lấy hàng |
 | `lat` | `DOUBLE PRECISION` | Vĩ độ địa điểm lấy hàng |
 | `aoi_id` | `BIGINT` | Mã AOI |
 | `aoi_type` | `BIGINT` | Loại AOI |
-| `pickup_time` | `TEXT` | Thời điểm hoàn thành lấy hàng |
-| `pickup_gps_time` | `TEXT` | Thời điểm GPS gần nhất lúc hoàn thành lấy hàng |
+| `pickup_time` | `TIMESTAMPTZ` | Thời điểm hoàn thành lấy hàng |
+| `pickup_gps_time` | `TIMESTAMPTZ` | Thời điểm GPS gần nhất lúc hoàn thành lấy hàng |
 | `pickup_gps_lng` | `DOUBLE PRECISION` | Kinh độ GPS lúc hoàn thành |
 | `pickup_gps_lat` | `DOUBLE PRECISION` | Vĩ độ GPS lúc hoàn thành |
-| `accept_gps_time` | `TEXT` | Thời điểm GPS gần nhất lúc chấp nhận |
+| `accept_gps_time` | `TIMESTAMPTZ` | Thời điểm GPS gần nhất lúc chấp nhận |
 | `accept_gps_lng` | `DOUBLE PRECISION` | Kinh độ GPS lúc chấp nhận |
 | `accept_gps_lat` | `DOUBLE PRECISION` | Vĩ độ GPS lúc chấp nhận |
-| `ds` | `BIGINT` | Ngày lấy hàng |
+| `ds` | `BIGINT` | Ngày lấy hàng dạng mã tháng/ngày, ví dụ `706` là 6 tháng 7 |
 
 ### 3.2. Table: `delivery_orders`
 
@@ -230,20 +230,17 @@ Database mặc định `vashaexpress_operational` sử dụng [002_create_operat
 | `lat` | `DOUBLE PRECISION` | Vĩ độ địa điểm giao hàng |
 | `aoi_id` | `BIGINT` | Mã AOI |
 | `aoi_type` | `BIGINT` | Loại AOI |
-| `accept_time` | `TEXT` | Thời điểm chấp nhận nhiệm vụ |
-| `accept_gps_time` | `TEXT` | Thời điểm GPS gần nhất lúc chấp nhận |
+| `accept_time` | `TIMESTAMPTZ` | Thời điểm chấp nhận nhiệm vụ |
+| `accept_gps_time` | `TIMESTAMPTZ` | Thời điểm GPS gần nhất lúc chấp nhận |
 | `accept_gps_lng` | `DOUBLE PRECISION` | Kinh độ GPS lúc chấp nhận |
 | `accept_gps_lat` | `DOUBLE PRECISION` | Vĩ độ GPS lúc chấp nhận |
-| `delivery_time` | `TEXT` | Thời điểm hoàn thành giao hàng |
-| `delivery_gps_time` | `TEXT` | Thời điểm GPS gần nhất lúc hoàn thành giao hàng |
+| `delivery_time` | `TIMESTAMPTZ` | Thời điểm hoàn thành giao hàng |
+| `delivery_gps_time` | `TIMESTAMPTZ` | Thời điểm GPS gần nhất lúc hoàn thành giao hàng |
 | `delivery_gps_lng` | `DOUBLE PRECISION` | Kinh độ GPS lúc hoàn thành |
 | `delivery_gps_lat` | `DOUBLE PRECISION` | Vĩ độ GPS lúc hoàn thành |
-| `ds` | `BIGINT` | Ngày giao hàng |
+| `ds` | `BIGINT` | Ngày giao hàng dạng mã tháng/ngày, ví dụ `706` là 6 tháng 7 |
 
-**Operational Database Notes:**
-- Hai bảng được ghi nhận theo schema hiện có.
-- Các trường thời gian hiện sử dụng `TEXT`; chưa tự ý chuyển đổi kiểu dữ liệu.
-- Schema Raw Data và Processed Data cần được đối chiếu với thiết kế chính thức từ Data Engineer.
+Schema Raw Data và Processed Data cần được đối chiếu với thiết kế chính thức từ Data Engineer.
 
 ## 4. Analysis & Prediction Database
 
