@@ -1,19 +1,21 @@
 import { createElement, useLayoutEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { accounts, type Account } from "../services/accounts";
+import { useSearchParams } from "next/navigation";
+import { accounts, message, type Account } from "../services/accounts";
 import { Session, useSession } from "../contexts/Session";
 import { Icon, initials } from "../components/Common";
-import Dashboard, { Map3D } from "./Dashboard";
+import { workspaceQuery } from "../utils/workspaceQuery";
+import dynamic from "next/dynamic";
 import Profile from "./Profile";
-import Accounts from "./Accounts";
-import { enterView } from "../graphics/analysis";
+
+import { enterView } from "../utils/enterView";
 import "../graphics/logistics-scene";
 import "../styles/workspace.css";
 import "../styles/workspace-theme.css";
-import "../styles/analysis.css";
 import "../styles/preferences.css";
-import "../styles/insights.css";
-import "../styles/spatial.css";
+
+const Dashboard = dynamic(() => import("../features/analytics/Dashboard"));
+const Map3D = dynamic(() => import("../features/map/Map3D"));
+const Accounts = dynamic(() => import("./Accounts"));
 
 function Welcome() {
   const { user } = useSession();
@@ -116,8 +118,7 @@ function Welcome() {
 export default function Workspace({ user: initial }: { user: Account }) {
   const [user, update] = useState(initial);
   const admin = user.role === "ADMIN";
-  const params = useSearchParams(),
-    router = useRouter();
+  const params = useSearchParams();
   const requested = params.get("view") || "home";
   const management = admin && ["accounts", "roles"].includes(requested);
   const view =
@@ -138,20 +139,26 @@ export default function Workspace({ user: initial }: { user: Account }) {
   }, [view, params.get("section")]);
   function go(next: string) {
     if (next === "logout") {
-      accounts.signOut();
-      location.replace("/login.html");
+      void accounts
+        .signOut()
+        .then(() => location.replace("/login.html"))
+        .catch((e) => window.alert(message(e)));
       return;
     }
-    const query = new URLSearchParams(location.search);
-    for (const key of ["section", "hour", "day", "end"]) query.delete(key);
-    query.set("view", next);
-    router.push(next === "home" ? location.pathname : "?" + query);
+    const query = workspaceQuery(location.search, next);
+    history.pushState(
+      null,
+      "",
+      next === "home" ? location.pathname : "?" + query,
+    );
   }
   const current = (key: string) => (view === key ? "page" : undefined);
   return (
     <Session.Provider value={{ user, update }}>
       <title>{admin ? "VASHA Express — Admin" : "VASHA Express — User"}</title>
-      <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css" />
+      {view === "map" && (
+        <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css" />
+      )}
       <div
         id="vasha-admin"
         aria-label={
@@ -215,7 +222,9 @@ export default function Workspace({ user: initial }: { user: Account }) {
                   <span>
                     <strong id="va-header-name">{user.name}</strong>
                     <small>
-                      {admin ? "Quản trị viên · ADMIN" : "Người dùng · USER"}
+                      {admin
+                        ? "Quản trị viên · ADMIN"
+                        : "Người dùng · " + user.role}
                     </small>
                   </span>
                 </button>

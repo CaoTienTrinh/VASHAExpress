@@ -54,14 +54,15 @@
 #vasha-admin .sp .sp-chart button {flex:1;background:#0b908a;padding:0;border-radius:2px 2px 0 0}
 .sp-module {min-height:310px}
 .sp-module li {margin:10px 0}
+.sp-dag {display:flex;justify-content:center;flex-wrap:wrap;gap:55px;padding:70px 0;perspective:950px}
+.sp-dag button {position:relative;transform:rotateX(32deg) rotateZ(-14deg);border:1px solid #729c92;background:#e2ece9;color:#103b37;padding:28px 14px;box-shadow:0 12px #869a96;cursor:pointer;border-radius:4px}
+.sp-dag button[data-state=COMPLETED] {box-shadow:0 12px #268955;background:#ddf7e6}
+.sp-dag button[data-state=FAILED] {box-shadow:0 12px #ef4444}
+.sp-dag button[data-state=RUNNING] {box-shadow:0 12px #f59e0b}
+.sp-dag button:not(:last-child):after {content:"";position:absolute;left:100%;width:56px;border-top:3px solid #0b7a77;transform-origin:left;transform:rotate(14deg)}
 
 @media(max-width:1099px){.sp aside.sp-inspector {position:absolute;right:0;top:0;bottom:0;z-index:3;max-width:calc(100% - 58px)}.sp-kpi {gap:12px}}
-@media(max-width:799px){.sp aside.sp-drawer {position:absolute;left:58px;top:0;bottom:0;z-index:3;max-width:calc(100% - 58px)}
-.sp-top,.sp-bottom {padding:6px;gap:4px;font-size:11px}.sp-kpi {margin:0;gap:8px}.sp-kpi b {font-size:13px}
-.sp-tag {font-size:10px}.sp-camera {font-size:11px}.sp-legend {bottom:50px}
-#vasha-admin:has(.sp) .va-header-inner {padding:8px 12px}
-#vasha-admin .sp-top select {padding:5px;max-width:35%}
-}
+
 #vasha-admin .sp :is(.sp-top,.sp-camera) select {width:auto} #vasha-admin .sp-bottom input {width:auto}
 #vasha-admin .sp-layer label {display:flex;align-items:center;gap:7px;font-size:12px}
 #vasha-admin .sp input[type=range] {padding:0;border:0;margin:0;cursor:pointer}
@@ -75,7 +76,6 @@
 #vasha-admin .sp .sp-inspector summary {cursor:pointer}
 .sp .maplibregl-ctrl-bottom-left {bottom:14px}
 .sp-legend {bottom:52px}
-@media(max-width:500px){.sp-camera {max-width:calc(100% - 55px);left:5px;gap:1px}.sp .maplibregl-ctrl-attrib {font-size:9px}.sp-bottom {gap:3px}.sp-bottom input {max-width:39vw}.sp-kpi {width:100%;justify-content:space-between}.sp .maplibregl-ctrl-bottom-left {bottom:24px}}
 
 /* Multi-scale workspace */
 #vasha-admin .sp .sp-top {gap:8px;padding:10px 16px}
@@ -121,32 +121,8 @@
 .sp .sp-message {top:15%}
 .sp[data-level=L1] .sp-rail button:last-child {margin-top:0}
 @media(max-width:1200px){.sp .sp-kpi {margin:0}.sp .sp-top {flex-wrap:wrap}}
-@media(max-width:799px){
-  #vasha-admin .sp .sp-top {gap:5px;padding:6px}
-  #vasha-admin .sp .sp-top :is(input,select),#vasha-admin .sp .sp-top input[type=date] {width:32%;height:30px;font-size:11px;padding:3px}
-  .sp .sp-kpi {gap:6px;font-size:10px}
-  .sp .sp-kpi b {font-size:13px}
-  .sp-label {font-size:10px;gap:2px;padding:3px;flex-direction:column}
-  .sp .sp-legend {font-size:10px;padding:5px;gap:5px}
-  .sp-crumb {padding:3px 6px}
-  .sp .sp-legend small {font-size:10px}
-  .sp .sp-message {top:20%}
-}
-@media(max-width:799px){
-  .sp .sp-reveal {top:auto;bottom:104px;right:7px}
-  .sp-prism {scale:.72 1}
-  .sp .sp-pin[data-align=right] .sp-label {left:14px}
-  .sp .sp-pin[data-align=left] .sp-label {right:13px}
-}
 
-/* Keep decorative strokes aligned with the label and inherit interactive states. */
-#vasha-admin .va-symbol {
-  display:inline-block;vertical-align:-.18em;width:1.15em;height:1.15em;
-  flex:none;pointer-events:none;color:inherit;margin-inline-end:.42em
-}
 #vasha-admin .sp aside header button:last-child .va-symbol {margin-inline-end:0}
-#vasha-admin :is(.va-nav,.sp-modules) .va-symbol {width:1.18em;height:1.18em}
-#vasha-admin :is(.va-nav,.sp-modules,.sp-camera) :is(button,a) {white-space:nowrap}
 #vasha-admin .sp :is(h2,h3) .va-symbol {color:var(--brand)}
 #vasha-admin .sp .sp-inspector header {gap:2px}
 #vasha-admin .sp .sp-inspector header button:not(.maplibregl-ctrl button) {padding:7px 4px;white-space:nowrap}
@@ -156,18 +132,6 @@
 #vasha-admin .sp .sp-drawer .sp-row .va-symbol {margin-right:9px}
 #vasha-admin .sp .sp-crumb .va-symbol {width:14px;height:14px}
 #vasha-admin .sp .sp-action:has(.va-symbol) {display:inline-flex;align-items:center;max-width:100%;text-align:left}
-@media(max-width:1100px){
-  #vasha-admin .va-session .va-symbol {display:none}
-}
-@media(max-width:600px){
-  #vasha-admin .va-nav .va-symbol {width:14px;height:14px;margin-right:4px}
-  #vasha-admin .sp-camera .va-symbol {display:none}
-  #vasha-admin .sp-bottom .va-symbol {display:none}
-}
-@media(max-width:359px){
-  #vasha-admin .va-nav .va-symbol {display:none}
-}
-
 /* Match the dark workspace, keeping the data layers brighter than the basemap. */
 :root[data-theme=dark] #vasha-admin:has(.sp) {background:#142321}
 :root[data-theme=dark] #vasha-admin .sp {
@@ -217,17 +181,11 @@
 #vasha-admin .sp .sp-legend {bottom:64px}
 #vasha-admin .sp .sp-message {top:72px}
 #vasha-admin .sp .sp-chart button:not(.maplibregl-ctrl button):is(:hover,:focus-visible) {background:#ffce70}
-@media(max-width:799px){
-  #vasha-admin .sp .sp-message {top:85px;font-size:12px}
-  #vasha-admin .sp .sp-legend {bottom:66px;max-height:24%;overflow:auto}
-}
+
 .sp .sp-inspector header h2 {margin:0!important}
 /* Leave the time controls usable beside the parked courier. */
 #vasha-admin .sp-bottom {padding-right:68px;min-height:58px}
-@media(max-width:799px) {
-  #vasha-admin .sp-bottom {padding-right:54px;min-height:48px}
-  #vasha-admin .sp-bottom input {min-width:32px}
-}
+
 #vasha-admin .sp-location {font:13px/1.5 VashaInter,sans-serif;color:#173f40;overflow-wrap:anywhere}
 #vasha-admin .sp-location strong {display:block;font-size:14px}
 #vasha-admin .sp-location span {display:block;margin-top:6px;color:#347871}

@@ -1,0 +1,79 @@
+body:has(.ws-loading) { margin: 0; }
+.ws-loading {
+  --surface: #fff;
+  --header: #fff;
+  --line: #e1ebe6;
+  --placeholder: #e2efea;
+  --gutter: max(20px, 4vw);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--surface);
+}
+:root[data-theme="dark"] .ws-loading {
+  --surface: #142321;
+  --header: #203632;
+  --line: #3e5b54;
+  --placeholder: #305149;
+}
+.ws-loading i {
+  display: block;
+  height: 1rem;
+  border-radius: .35rem;
+  background: var(--placeholder);
+}
+.ws-loading-header {
+  display: flex;
+  align-items: center;
+  gap: .875rem;
+  padding: .8125rem var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--header);
+}
+.ws-loading-header > i { width: 10rem; height: 1.5rem; }
+.ws-loading-header > div { display: flex; gap: 2rem; margin-inline: auto; }
+.ws-loading-header > div i { width: 5rem; }
+.ws-loading-header > i:last-child { width: 13rem; height: 2.5rem; border-radius: 2rem; }
+@media (max-width: 1159px) {
+  .ws-loading-header { flex-wrap: wrap; }
+  .ws-loading-header > i:last-child { margin-left: auto; }
+  .ws-loading-header > div { order: 1; flex-basis: 100%; padding-block: .5rem; }
+}
+.ws-loading-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 0 var(--gutter) 4rem;
+}
+.ws-loading-welcome {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 5.5rem);
+  padding-block: clamp(1.25rem, 3vh, 2rem);
+}
+.ws-loading-welcome > i {
+  height: auto;
+  aspect-ratio: 1180 / 620;
+  border-radius: 48% 48% 42% 46%;
+}
+.ws-loading-welcome div i { margin-block: .8rem; }
+.ws-loading-welcome div i:nth-child(-n+2) { width: 75%; height: clamp(2rem, 3.2vw, 4.5rem); }
+.ws-loading-welcome div i:nth-child(2) { width: 50%; margin-bottom: 2rem; }
+.ws-loading-welcome div i:nth-child(4) { width: 80%; }
+.ws-loading-welcome div i:last-child { width: 12rem; height: 2.75rem; margin-top: 1.5rem; border-radius: 2rem; }
+.ws-loading-modules {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3vw;
+  border-top: 1px solid var(--line);
+  padding-block: 3rem;
+}
+.ws-loading-modules > div { display: grid; grid-template-columns: 3rem 1fr; gap: .75rem 1rem; }
+.ws-loading-modules i:first-child { grid-row: span 2; height: 3rem; border-radius: 50%; }
+.ws-loading-modules i:nth-child(2) { width: 65%; height: 1.25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .ws-loading i { animation: ws-loading-pulse 1.2s ease-in-out infinite alternate; }
+}
+@keyframes ws-loading-pulse { to { opacity: .5; } }

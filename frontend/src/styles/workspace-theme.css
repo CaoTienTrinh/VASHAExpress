@@ -30,20 +30,18 @@
   pointer-events: none;
 }
 #vasha-admin .va-welcome h1 span { overflow-wrap: anywhere; }
-@media (min-width: 901px) {
-  #vasha-admin .va-welcome {
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-    gap: clamp(1.5rem, 4vw, 5.5rem);
-  }
-  #vasha-admin .va-welcome h1 {
-    font-size: max(1.875rem, calc(3.9 * var(--desktop-unit, .888889vw)));
-    line-height: 1.16;
-    text-wrap: balance;
-  }
-  #vasha-admin .va-intro {
-    font-size: 1.0625rem;
-    max-width: 34rem;
-  }
+#vasha-admin .va-welcome {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 5.5rem);
+}
+#vasha-admin .va-welcome h1 {
+  font-size: max(1.875rem, calc(3.9 * var(--desktop-unit, .888889vw)));
+  line-height: 1.16;
+  text-wrap: balance;
+}
+#vasha-admin .va-intro {
+  font-size: 1.0625rem;
+  max-width: 34rem;
 }
 
 #vasha-admin .va-page-scroll {
@@ -90,7 +88,7 @@
   #vasha-admin .va-nav button:not([aria-current]):hover::after { transform: scaleX(.35); }
 }
 #vasha-admin .va-password-link { display: inline-block; margin-top: 0.875rem; }
-@media (min-width: 901px) and (min-height: 660px) {
+@media (min-height: 660px) {
   #vasha-admin #va-main[data-view="home"] {
     display: flex;
     flex-direction: column;
@@ -113,13 +111,8 @@
   #vasha-admin #va-main[data-view="home"] .va-start-head { margin-bottom: 0; }
   #vasha-admin #va-main[data-view="home"] .va-module { padding-block: clamp(.625rem, 1.7vh, 1.125rem); }
 }
-@media (max-width: 900px) {
-  #vasha-admin .va-nav button { font-size: 0.875rem; }
-  #vasha-admin .va-brand { font-size: 1.125rem; }
-  #vasha-admin .va-brand img { width: 2rem; height: 2.375rem; }
-}
 
-@media (min-width: 901px) and (max-width: 1159px) {
+@media (max-width: 1159px) {
   #vasha-admin .va-header-inner { row-gap: 0.5rem; }
   #vasha-admin .va-session { margin-left: auto; }
   #vasha-admin .va-nav { order: 3; flex-basis: 100%; }
@@ -132,17 +125,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (min-width: 391px) and (max-width: 620px) {
-  #vasha-admin .va-session { width: 100%; justify-content: space-between; }
-}
+
 @media (min-width: 1160px) {
   #vasha-admin .va-header-inner { display: grid; grid-template-columns: minmax(min-content,1fr) auto minmax(min-content,1fr); }
   #vasha-admin .va-brand { justify-self: start; }
   #vasha-admin .va-nav { justify-content: center; }
   #vasha-admin .va-session { justify-self: end; }
-}
-@media (max-width: 900px) {
-  #vasha-admin .va-nav { justify-content: center; flex-wrap: wrap; gap: 0.5rem 1.3125rem; }
 }
 
 #vasha-admin #va-main[data-view="home"] .va-welcome figure { margin: 0; min-width: 0; }
@@ -171,18 +159,6 @@
   pointer-events: none;
 }
 
-@media (max-width: 900px) {
-  #vasha-admin .va-table-wrap :is(th, td) {
-    padding-inline: .625rem;
-    white-space: normal;
-  }
-  #vasha-admin .va-table-wrap .va-name strong {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  #vasha-admin .va-table-wrap .va-avatar { flex-shrink: 0; }
-}
-
 /* Keep native date segments legible, including Safari's empty date hint. */
 :root[data-theme] #vasha-admin .va-employee-fields input[type="date"] {
   color-scheme: light;
@@ -203,17 +179,6 @@
 #vasha-admin th { font-size: .8125rem; }
 #vasha-admin :is(h1, h2, h3), #vasha-admin .va-welcome h1 span { text-wrap: balance; }
 #vasha-admin p { text-wrap: pretty; }
-@media (max-width: 600px) {
-  #vasha-admin .va-account :is(strong, small), #vasha-admin .va-logout { font-size: .75rem; }
-  #vasha-admin .va-nav { justify-content: space-between; gap: .25rem .5rem; }
-  #vasha-admin .va-nav button { min-height: 2.75rem; }
-  #vasha-admin .va-logout { min-height: 2.5rem; }
-  #vasha-admin .va-welcome h1 { font-size: clamp(1.875rem, 8.4vw, 2.375rem); }
-}
-@media (max-width: 365px) {
-  #vasha-admin .va-nav button { font-size: .8125rem; }
-  #vasha-admin .va-session { gap: .375rem; }
-}
 
 #vasha-admin .va-scene video {
   position: absolute;
@@ -225,7 +190,13 @@
 }
 #vasha-admin .va-scene:has(video:not([hidden])) img { visibility: hidden; }
 
-@media (max-width: 540px) {
-  #vasha-admin .va-session:has([data-nav="accounts"]) .va-account > span:last-child { display: none; }
-  #vasha-admin .va-session .va-button { padding-inline: .625rem; }
+/* Keep decorative strokes aligned with the label and inherit interactive states. */
+#vasha-admin .va-symbol {
+  display:inline-block;vertical-align:-.18em;width:1.15em;height:1.15em;
+  flex:none;pointer-events:none;color:inherit;margin-inline-end:.42em
+}
+#vasha-admin :is(.va-nav,.sp-modules) .va-symbol {width:1.18em;height:1.18em}
+#vasha-admin :is(.va-nav,.sp-modules,.sp-camera) :is(button,a) {white-space:nowrap}
+@media(max-width:1100px){
+  #vasha-admin .va-session .va-symbol {display:none}
 }

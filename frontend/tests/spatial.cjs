@@ -15,16 +15,10 @@ p.on('pageerror',e=>errors.push(e.message));
 const click=async s=>p.locator(s).first().click();
 await p.goto(base+'/login');
 await p.waitForSelector('#username');
-const password=require('node:crypto').randomUUID();
-await p.evaluate(async secret=>{
-  const passwordHash=await VashaAccounts.hashPassword(secret);
-  VashaAccounts.save([{id:'u1',username:'admin',name:'VASHA Admin',active:true,role:'ADMIN',change:false,passwordHash},
-    {id:'u2',username:'test',name:'VASHA User',role:'USER',active:true,change:false,passwordHash}]);
-},password);
-await p.fill('#username',role==='admin'?'admin':'test');
-await p.fill('#password',password);
-assert(await p.isDisabled('#login-form .submit'));
-await p.check('#login-consent');
+const prefix="E2E_"+role.toUpperCase()+"_";
+await p.fill('#username',process.env[prefix+"USERNAME"]);
+await p.fill('#password',process.env[prefix+"PASSWORD"]);
+assert(await p.isEnabled('#login-form .submit'));
 await click('#login-form .submit');
 await p.waitForURL('**/vasha-'+role+'.html');
 
@@ -36,12 +30,14 @@ await tabs.first().waitFor();
 assert.equal(await tabs.count(),5);
 for(let i=0;i<5;i++){
   await tabs.nth(i).click();
-  await p.locator('.analysis-empty[role=status]').waitFor();
+  await p.locator('.analysis-content .analysis-panel').first().waitFor();
 }
+await click('.sp-modules a[href*="section=pipeline"]');
+await p.locator('.sp-dag button').first().waitFor();
 await click('.va-nav [data-nav=map]');
-await p.waitForSelector('.sp[data-status=empty]');
+await p.waitForSelector('.sp[data-status=success]');
 await p.waitForSelector('.sp-map canvas');
-for(const width of [1440,960,390]){
+for(const width of [1440,1024,1920]){
   await p.setViewportSize({width,height:900});
   await p.waitForFunction(()=>{
     const map=document.querySelector('.sp-map');
@@ -51,7 +47,25 @@ for(const width of [1440,960,390]){
       Math.abs(map.clientWidth-canvas.clientWidth)<=1;
   });
 }
-assert.deepEqual(apiCalls,[]);
+assert(apiCalls.some(url=>url.includes('/map-overview')));
+const result=p.waitForResponse(r=>r.url().includes('/map-tasks?')&&r.ok());
+await p.selectOption('.sp-top select:first-child','Jilin');
+const rows=await (await result).json();
+assert(rows.length>0 && rows.length<=5000);
+await p.waitForSelector('.sp[data-status=success],.sp[data-status=partial]');
+assert.equal(await p.locator('.sp-top select').first().inputValue(),'Jilin');
+await p.reload();
+await p.waitForSelector('.sp[data-status=success],.sp[data-status=partial]');
+assert.equal(await p.locator('.sp-top select').first().inputValue(),'Jilin');
+await click('.va-nav [data-nav=analysis]');
+await p.fill('input[name=date_from]','2021-06-08');
+await p.fill('input[name=date_to]','2021-06-08');
+await p.waitForURL(/date_to=2021-06-08/);
+await click('.va-nav [data-nav=map]');
+await p.waitForSelector('.sp[data-status=success]');
+assert.equal(await p.locator('.sp-top input[type=date]').first().inputValue(),'2021-06-08');
+assert.equal(await p.locator('.sp-top select').first().inputValue(),'Jilin');
+console.log(role,rows.length,'tasks loaded, filters retained');
 assert.deepEqual(errors,[]);
 }finally{await browser.close()}
 })()
