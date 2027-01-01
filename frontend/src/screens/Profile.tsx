@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { accounts, message as accountError } from "../services/accounts";
+import { useEffect, useState } from "react";
 import { useSession } from "../contexts/Session";
 import { Icon, heading, initials } from "../components/Common";
 const profileTabs = [
@@ -162,8 +163,14 @@ type Employee = { base: Row; files: string[]; records: Record<string, Row[]> };
 export default function Profile({ active }: { active: boolean }) {
   const { user, update } = useSession(),
     admin = user.role === "ADMIN";
+  const [saving, setSaving] = useState(false);
   const [employee, save] = useState<Employee>(() => ({
-    base: { company: "VASHA Express", employeeEmail: user.email || "" },
+    base: {
+      givenName: user.name.split(" ").at(-1) ?? "",
+      surname: user.name.split(" ").slice(0, -1).join(" "),
+      company: "VASHA Express",
+      employeeEmail: user.email || "",
+    },
     files: [],
     records: Object.fromEntries(
       Object.keys(profileCollections).map((k) => [k, [{}]]),
@@ -172,6 +179,26 @@ export default function Profile({ active }: { active: boolean }) {
   const [draft, edit] = useState<Employee | null>(null);
   const [tab, setTab] = useState("work"),
     [message, notice] = useState("");
+  useEffect(() => {
+    save((previous) => {
+      const base = previous.base;
+      const fullName = [base.surname, base.middleName, base.givenName]
+        .filter(Boolean)
+        .join(" ");
+      if (fullName === user.name && base.employeeEmail === user.email)
+        return previous;
+      return {
+        ...previous,
+        base: {
+          ...base,
+          surname: user.name.split(" ").slice(0, -1).join(" "),
+          middleName: "",
+          givenName: user.name.split(" ").at(-1) ?? "",
+          employeeEmail: user.email,
+        },
+      };
+    });
+  }, [user.name, user.email]);
   if (!active) return null;
   const data = draft || employee,
     collection = profileCollections[tab];
@@ -182,7 +209,7 @@ export default function Profile({ active }: { active: boolean }) {
     edit(copy);
     notice("");
   }
-  function submit() {
+  async function submit() {
     if (
       !draft ||
       !admin ||
@@ -197,14 +224,26 @@ export default function Profile({ active }: { active: boolean }) {
       .join(" ");
     if (!name)
       return notice("Vui lòng bổ sung họ và tên trong mục Thông tin cơ bản.");
+    if (saving) return;
+    setSaving(true);
+    const email = draft.base.employeeEmail?.trim() || "";
+    try {
+      await accounts.update(user.id, { full_name: name, email: email || null });
+    } catch (e) {
+      return notice(accountError(e));
+    } finally {
+      setSaving(false);
+    }
     save(draft);
     edit(null);
     update({
       ...user,
       name,
-      email: draft.base.employeeEmail || draft.base.companyEmail || "",
+      email,
     });
-    notice("Đã cập nhật hồ sơ trong phiên này.");
+    notice(
+      "Đã lưu tên và email vào tài khoản. Các mục khác chỉ giữ trong phiên này.",
+    );
   }
   function fields(schema: string[][], index?: number) {
     const row = index === undefined ? data.base : data.records[tab][index];
@@ -261,6 +300,7 @@ export default function Profile({ active }: { active: boolean }) {
             <div className="va-actions">
               <button
                 className="va-button"
+                disabled={saving}
                 data-action="profileCancel"
                 onClick={() => {
                   edit(null);
@@ -271,6 +311,7 @@ export default function Profile({ active }: { active: boolean }) {
               </button>
               <button
                 className="va-button va-primary"
+                disabled={saving}
                 data-action="profileSave"
                 onClick={submit}
               >

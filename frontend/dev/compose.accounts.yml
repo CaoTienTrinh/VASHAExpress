@@ -1,0 +1,19 @@
+name: vasha-accounts
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${ACCOUNT_DB_USERNAME:?}
+      POSTGRES_PASSWORD: ${ACCOUNT_DB_PASSWORD:?}
+      POSTGRES_DB: ${ACCOUNT_DB_NAME:?}
+    ports:
+      - "127.0.0.1:${ACCOUNT_DB_PORT:-55432}:5432"
+    volumes:
+      - accounts:/var/lib/postgresql/data
+      - ./database/scripts/001_create_account_schema.sql:/docker-entrypoint-initdb.d/001.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      retries: 15
+volumes:
+  accounts:

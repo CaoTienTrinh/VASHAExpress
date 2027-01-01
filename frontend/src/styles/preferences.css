@@ -55,21 +55,7 @@
   .vasha-settings button { transition: background-color 150ms, color 150ms; }
 }
 @keyframes pref-open { from { opacity: 0; transform: translateY(-.25rem); } }
-@media (max-width: 520px) {
-  .header-actions { gap: .375rem; }
-  .pref-options { position: static; min-width: 0; padding: 0; margin: .25rem 0; border: none; box-shadow: none; }
-  .pref-options button { padding-left: 1.5rem; }
-  .pref-category svg:last-child { transform: rotate(-90deg); }
-  .pref-category[aria-expanded="true"] svg:last-child { transform: rotate(90deg); }
-  .policy-header .va-brand-text small { display: none; }
-}
-@media (max-width: 370px) {
-  .header-inner, .policy-header { column-gap: .375rem; }
-  .header-actions .vasha-settings-trigger { width: 2.25rem; height: 2.25rem; }
-  .header-inner .brand { gap: .25rem; font-size: .9375rem; }
-  #vasha-admin .va-session { gap: .375rem; }
-  #vasha-admin .va-account small { display: none; }
-}
+
 .vasha-footer, #vasha-admin .vasha-footer {
   display: block;
   box-sizing: border-box;
@@ -95,13 +81,7 @@
 .vasha-footer a, #vasha-admin .vasha-footer a { color: inherit; text-decoration: none; text-underline-offset: 3px; }
 .vasha-footer-row nav a:is(:hover, :focus-visible),
 #vasha-admin .vasha-footer-row nav a:is(:hover, :focus-visible) { text-decoration: underline; }
-@media (max-width: 44rem) {
-  .vasha-footer-row { flex-direction: column; align-items: flex-start; }
-  .vasha-footer-row nav { gap: .5rem 1rem; }
-}
-@media (max-width: 32rem) {
-  .vasha-footer-row nav { flex-direction: column; align-items: flex-start; }
-}
+
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="dark"] body:not(:has(.login-panel)) {
   --ink: #e7f4ef; --brand: #a9ddd3; --muted: #bbd0c9; --accent: #347871;

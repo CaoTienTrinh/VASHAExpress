@@ -1,6 +1,6 @@
 # VASHA Express · Frontend
 
-Ứng dụng dùng Next.js 16 App Router, React 19 và TypeScript. Trang chủ và chính sách được dựng sẵn khi build. Đăng nhập, Workspace, Canvas và MapLibre chạy trên trình duyệt để sử dụng phiên demo và các API của trình duyệt.
+Ứng dụng dùng Next.js 16 App Router, React 19 và TypeScript. Trang chủ và chính sách được dựng sẵn khi build. Đăng nhập, Workspace, Canvas và MapLibre chạy trên trình duyệt với phiên do FastAPI xác thực.
 
 ## Chạy trên máy cá nhân
 
@@ -11,11 +11,11 @@ npm ci
 npm run dev
 ```
 
-Mở [trang chủ](http://127.0.0.1:3000/) hoặc [đăng nhập](http://127.0.0.1:3000/login). Next.js sẽ cập nhật giao diện khi sửa mã nguồn.
+Mở [trang chủ](http://127.0.0.1:3000/) hoặc [đăng nhập](http://127.0.0.1:3000/login). Chỉ hỗ trợ máy tính từ 1024 px. Với trình duyệt tự nhận là điện thoại, Next.js trả về thông báo văn bản (HTTP 403) thay cho trang ứng dụng. Quy tắc này không áp dụng cho API. Các màn hình đăng nhập, quên và đổi mật khẩu không tải trợ lý AI. Next.js sẽ cập nhật giao diện khi sửa mã nguồn.
 
 - `npm run build` kiểm tra kiểu TypeScript và tạo `.next/`.
 - Sau khi build, chạy `npm start` hoặc `npm run preview`. Dừng máy chủ phát triển trước để giải phóng cổng 3000. Lệnh cũ `python -B serve.py` cũng khởi chạy Next.js bằng Node.js.
-- Tài khoản demo và cài đặt tách theo địa chỉ và cổng. Dùng 127.0.0.1 cổng 3000 nếu muốn dùng lại tài khoản đã lưu tại đó.
+- Khởi chạy backend tài khoản theo hướng dẫn bên dưới trước khi đăng nhập.
 - `npm test` sau khi build dùng Chrome đã cài và Playwright với hồ sơ tạm, tự mở máy chủ thử ở cổng 4173. Khi máy chủ Next.js đang chạy, dùng `node tests/spatial.cjs admin` và `node tests/spatial.cjs user` để kiểm tra thêm bản đồ.
 - Khi chuyển từ Vite, chạy lại `npm ci` và `npm run build`. Thư mục `dist/` cũ không còn được sử dụng. Các đường dẫn ngắn trong `next.config.ts` chuyển đến URL .html cũ và giữ tham số truy vấn. Khi triển khai, chuyển tiếp cả đường dẫn `/_next/` đến Next.js.
 
@@ -23,11 +23,11 @@ Mở [trang chủ](http://127.0.0.1:3000/) hoặc [đăng nhập](http://127.0.0
 
 | Phạm vi | Tệp trong `frontend/` |
 | --- | --- |
-| Điểm vào, đường dẫn cũ và kiểm tra phiên | `src/app/`, `next.config.ts`, `src/screens/DemoWorkspace.tsx` |
+| Điểm vào, đường dẫn cũ và kiểm tra phiên | `src/app/(public)/`, `src/app/(workspace)/`, `next.config.ts`, `src/screens/AuthenticatedWorkspace.tsx` |
 | Trang chủ và đăng nhập | `src/screens/Home.tsx`, `src/screens/Login.tsx` |
 | Admin và User dùng chung | `src/screens/Workspace.tsx`, `Profile.tsx`, `Accounts.tsx` trong cùng thư mục |
-| Phiên và tài khoản demo | `src/contexts/Session.tsx`, `src/services/accounts.ts` |
-| Phân tích và bản đồ | `src/screens/Dashboard.tsx`, `src/graphics/analysis.js`, `insights.js`, `spatial.js` |
+| Phiên và tài khoản | `src/contexts/Session.tsx`, `src/services/accounts.ts` |
+| Phân tích và bản đồ | `src/features/analytics/`, `src/features/map/`, `src/types/logistics.ts`, `src/utils/workspaceQuery.ts` |
 | Thành phần chung và ngôn ngữ | `src/components/`, `src/hooks/`, `src/utils/` |
 | CSS, hoạt cảnh, ảnh và thư viện bản đồ | `src/styles/`, `src/graphics/`, `public/` |
 | Chính sách | `src/screens/Terms.tsx`, `Privacy.tsx`, `Storage.tsx` trong cùng thư mục |
@@ -36,7 +36,14 @@ Các component React quản lý điều hướng, biểu mẫu, trạng thái v�
 
 ## Kết nối dữ liệu
 
-`src/services/api.ts` tạo Axios client với `NEXT_PUBLIC_API_BASE_URL` mặc định là `/api`. Đặt URL công khai trong `.env.local` khi nhóm chốt Backend. Mọi biến NEXT_PUBLIC_ đều có thể đọc từ trình duyệt. Giữ thông tin truy cập PostgreSQL phía máy chủ. Giao diện vẫn dùng tài khoản demo và chưa gọi Backend. Dashboard nhận hàm `report` tùy chọn để chuyển dữ liệu tổng hợp vào bộ vẽ khi đã tích hợp.
+Máy này dùng ba thư mục cùng cấp `VASHAExpress-Frontend`, `VASHAExpress-Backend` và `VASHAExpress-DE`. Từ `VASHAExpress-Frontend/frontend/`, bật Docker Desktop rồi chạy với bộ dữ liệu đã chuẩn bị trên máy.
+
+```sh
+docker compose -f ../../VASHAExpress-DE/dataengineer/docker-compose.yml up -d --wait minio prefect-server fastapi
+curl -fsS http://127.0.0.1:8080/health
+```
+
+`src/services/logistics.ts` ghép báo cáo theo tab. `src/app/api/logistics/[endpoint]/route.ts` chỉ nhận GET cho danh sách cho phép. `src/server/de.ts` đọc Gold, truy vấn Silver bằng mẫu cố định và đọc lịch sử Prefect. Có thể đổi URL máy chủ và giới hạn thành phố bản đồ trong `.env.local` theo `.env.example`. Chỉ chạy cục bộ với dữ liệu thử vì phiên demo chưa xác thực phía máy chủ.
 
 Trên trang chủ, **Cài đặt giao diện → Chuyển động** có hai lựa chọn. **Theo thiết bị** tôn trọng chế độ giảm chuyển động của hệ điều hành. **Tạm dừng** dừng hoạt cảnh tự chạy và chuyển động khi rê chuột. Trình duyệt lưu lựa chọn trong `localStorage` với khóa `vasha-home-motion` (`auto` hoặc `paused`). Các trang khác không dùng tùy chọn này.
 
@@ -46,14 +53,48 @@ Dùng các biến trong `src/styles/homepage.css` cho cả hai giao diện. Gi�
 
 ### Tài khoản và hồ sơ
 
-- Tên đăng nhập quản trị ban đầu là `admin`. Nhận mật khẩu khởi tạo qua kênh nội bộ. Admin và User mới phải đổi mật khẩu lần đầu.
-- Admin cấp tài khoản User. Khi User quên mật khẩu, Admin mở **Quản trị → Chi tiết → Cấp lại mật khẩu**. Việc cấp lại làm mất hiệu lực phiên cũ.
+- Đăng nhập lần đầu bằng `SEED_ADMIN_USERNAME` (mặc định `admin`) và `SEED_ADMIN_PASSWORD` trong `VASHAExpress-Backend/backend/.env`. Admin và User mới phải đổi mật khẩu lần đầu.
+- Admin tạo tài khoản, gán vai trò, sửa tên và email, khóa hoặc mở lại tài khoản. API chưa hỗ trợ cấp lại mật khẩu. Các trường hồ sơ nhân sự khác chỉ tồn tại trong phiên trang.
 - Cả hai vai trò mở **Hồ sơ cá nhân** bằng avatar hoặc tên ở đầu trang và có thể chọn **Đổi mật khẩu**. Thanh chức năng không có mục hồ sơ riêng.
-- Tài khoản demo nằm trong `localStorage`, phiên đăng nhập nằm trong `sessionStorage` theo tab. Thành viên khác cần tạo dữ liệu thử trên trình duyệt của mình. Bản nội bộ chưa có xác thực tập trung hoặc gửi email khôi phục. Chỉ dùng dữ liệu thử.
+- FastAPI xác thực bằng cookie HttpOnly. Next.js chuyển tiếp /api/v1 tới ACCOUNT_API_ORIGIN (mặc định http://127.0.0.1:8000, giữ giống nhau khi build và chạy). Các API /api/logistics kiểm tra /users/me và yêu cầu hoàn thành đổi mật khẩu. Dịch vụ DE trực tiếp trên cổng 8080 vẫn độc lập.
+- Các API quản trị kiểm tra cả vai trò ADMIN và quyền tương ứng. USER và vai trò tùy chỉnh dùng giao diện người dùng. Các quyền quản trị gán riêng cho vai trò tùy chỉnh không đủ để truy cập API quản trị.
+
+<a id="admin-dev"></a>
+
+### Tạo .env và tài khoản Admin trên máy mới
+
+Từ thư mục chứa VASHAExpress-Frontend, tải backend nếu chưa có. Cần Node.js 24, Python 3.12 và Docker Compose.
+
+```sh
+git clone --single-branch -b backend/thanh-huy https://github.com/CaoTienTrinh/VASHAExpress.git VASHAExpress-Backend
+cd VASHAExpress-Frontend/frontend
+npm run dev:env
+```
+
+Lệnh tạo `frontend/.env` và `VASHAExpress-Backend/backend/.env` từ hai file mẫu, giữ nguyên file đã có. Nếu đặt backend ở nơi khác, chạy `npm run dev:env -- /đường/dẫn/backend` rồi điều chỉnh đường dẫn trong lệnh bên dưới.
+
+Mở **VASHAExpress-Backend/backend/.env** để xem tên đăng nhập và mật khẩu ngẫu nhiên ở hai dòng `SEED_ADMIN_USERNAME` và `SEED_ADMIN_PASSWORD`. Có thể thay cả hai trước lần seed đầu tiên (mật khẩu 8–128 ký tự). Không đưa file này lên Git. Với backend dùng chung, liên hệ người quản trị để được cấp tài khoản.
+
+Tiếp tục từ thư mục frontend. Giữ cửa sổ chạy FastAPI và mở cửa sổ khác để chạy Next.js.
+
+```sh
+cd ../../VASHAExpress-Backend/backend
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+docker compose --project-directory . --env-file .env -f ../../VASHAExpress-Frontend/frontend/dev/compose.accounts.yml up -d --wait
+.venv/bin/python -m app.db.seed
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Seed chỉ tạo tài khoản khi chưa có Admin. Sửa .env hoặc chạy lại seed không đổi tài khoản đã tồn tại. Sau lần đổi đầu tiên, dùng mật khẩu mới và xóa giá trị SEED_ADMIN_PASSWORD trong .env. Đổi mật khẩu tiếp theo tại Hồ sơ cá nhân → Đổi mật khẩu. Backend hiện chưa hỗ trợ đổi username qua API.
+
+### Kiểm thử tích hợp
+
+Dùng database kiểm thử riêng. Playwright tạo tài khoản và thay đổi hồ sơ quản trị. Cung cấp E2E_ADMIN_USERNAME, E2E_ADMIN_PASSWORD, E2E_USER_USERNAME, E2E_USER_PASSWORD của hai tài khoản đã đổi mật khẩu. Chạy `VASHA_URL=http://127.0.0.1:3000 npm test -- --workers=1` để các lần đăng nhập cùng tài khoản không thu hồi phiên làm mới của nhau. Với máy chủ tự khởi chạy cổng 4173, thêm http://127.0.0.1:4173 vào ALLOWED_ORIGINS.
 
 ### Phân tích và bản đồ
 
-Máy chủ chỉ phục vụ giao diện. Năm tab Phân tích hiển thị trạng thái trống khi chưa kết nối nguồn dữ liệu. Không tạo số liệu giả. Bản đồ nền dùng MapLibre và cần kết nối mạng để tải các lớp bản đồ.
+Năm tab dùng Gold. React quản lý tab, trạng thái tải, bộ lọc và KPI. Khi chuyển giữa Phân tích và Bản đồ, tiện ích `workspaceQuery` chuyển cặp ngày `date_from/date_to` sang `day/end` và ngược lại. Khi chỉ chọn một mốc, bản đồ dùng riêng ngày đó. Tác vụ bản đồ lấy từ Silver, tối đa 5.000 dòng mỗi truy vấn. Lớp nền cần WebGL 2 và Internet. Luồng dữ liệu cần Prefect và lịch sử build-logistics-medallion. Khi không có số liệu, kiểm tra kết nối và ngày đã chọn. Đăng nhập hiển thị thông báo cùng hai liên kết điều khoản và quyền riêng tư, không yêu cầu đánh dấu.
 
 ## Phối hợp qua Git
 
@@ -76,14 +117,14 @@ Máy chủ chỉ phục vụ giao diện. Năm tab Phân tích hiển thị tr�
 
 - Mở trang chủ và đăng nhập. Kiểm tra Console và Network để phát hiện lỗi JavaScript, tệp thiếu hoặc sai chữ hoa/thường.
 - Nếu sửa tài khoản hoặc header, thử cả User và Admin. Bấm avatar, chuyển tab hồ sơ, kiểm tra quyền chỉnh sửa, đổi mật khẩu và đăng xuất bằng tài khoản thử.
-- Nếu sửa giao diện, thử màn hình 390 px, 960 px và 1280 px, sáng/tối và tiếng Việt/Anh. Chuyển qua lại giữa đăng nhập và quên mật khẩu, kiểm tra xe luôn nằm trong màn hình.
-- Nếu sửa phân tích, kiểm tra cả năm tab và trạng thái chưa kết nối dữ liệu.
+- Nếu sửa giao diện, thử màn hình máy tính 1024 px, 1366 px và 1920 px, sáng/tối và tiếng Việt/Anh. Chuyển qua lại giữa đăng nhập và quên mật khẩu, kiểm tra xe luôn nằm trong màn hình.
+- Chạy kiểm thử với DE đang hoạt động và dữ liệu mẫu có Jilin. Kiểm tra cả năm tab, lỗi kết nối và nút thử lại.
 
 Xem thêm [quy ước cho trợ lý lập trình](AGENTS.md).
 
 ## Mascot VASHA
 
-Các trang React dùng chung `src/utils/mascot.js` và `public/mascot.css`. Mascot dùng hình giao hàng có sẵn. Sau 25 giây không tương tác, lời nhắc xuất hiện tối đa một lần cho mỗi màn hình trong phiên tab. Trạng thái tắt nhắc và các mục đã mở nằm trong `sessionStorage` với khóa `vasha-mascot-v1`.
+Trang chủ, chính sách và không gian làm việc dùng chung `src/utils/mascot.js` và `public/mascot.css`. Mascot dùng hình giao hàng có sẵn. Sau 25 giây không tương tác, lời nhắc xuất hiện tối đa một lần cho mỗi màn hình trong phiên tab. Trạng thái tắt nhắc và các mục đã mở nằm trong `sessionStorage` với khóa `vasha-mascot-v1`.
 
 Gọi `window.VashaMascot.connect(provider)` sau khi `mascot.js` đã chạy để bật ô nhập. Hàm nhận một đối tượng gồm `message` (câu hỏi), `view` (màn hình), `language` (vi hoặc en) và `signal` (AbortSignal). Trả về chuỗi hoặc Promise chứa chuỗi. Chuyển signal cho fetch để hủy yêu cầu khi người dùng đóng hộp thoại hoặc chuyển màn hình. Giữ khóa API ở máy chủ. Gọi `window.VashaMascot.connect(null)` để ngắt kết nối.
 

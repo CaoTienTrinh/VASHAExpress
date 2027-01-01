@@ -606,7 +606,14 @@ body {
   justify-items: center;
   gap: 1.25rem;
 }
-#vasha-admin .va-confirm {
+#vasha-admin .va-confirm::backdrop { background: rgb(10 32 30 / 45%); }
+#vasha-admin .va-confirm[open] {
+  color: var(--va-ink);
+  background: var(--va-panel);
+  border: 1px solid var(--va-line);
+  padding: 2rem;
+  border-radius: 1rem;
+  margin: auto;
   display: grid;
   gap: 1.125rem;
   max-width: 33.75rem;
@@ -707,170 +714,7 @@ body {
     font-size: 2.6875rem;
   }
 }
-@media (max-width: 900px) {
-  #vasha-admin .va-header-inner {
-    gap: 1.125rem;
-    padding-top: 1.25rem;
-    padding-bottom: 0.75rem;
-  }
-  #vasha-admin .va-session {
-    margin-left: auto;
-  }
-  #vasha-admin .va-nav {
-    order: 3;
-    flex-basis: 100%;
-    justify-content: flex-start;
-    gap: 2rem;
-  }
-  #vasha-admin .va-welcome h1 {
-    font-size: 2.4375rem;
-  }
-  #vasha-admin .va-profile-layout {
-    grid-template-columns: 1fr;
-    gap: 1.875rem;
-  }
-  #vasha-admin .va-profile-aside dl {
-    grid-template-columns: 1fr 1fr;
-  }
-  #vasha-admin .va-preview {
-    font-size: 0.6875rem;
-  }
-}
-@media (max-width: 600px) {
-  #vasha-admin {
-    --va-gutter: 20px;
-    font-size: 0.875rem;
-  }
-  #vasha-admin .va-header-inner {
-    gap: 1rem;
-  }
-  #vasha-admin .va-brand {
-    font-size: 0.9375rem;
-  }
-  #vasha-admin .va-brand img {
-    width: 1.5625rem;
-    height: 1.875rem;
-  }
-  #vasha-admin .va-session {
-    gap: 0.625rem;
-  }
-  #vasha-admin .va-account strong {
-    font-size: 0.6875rem;
-  }
-  #vasha-admin .va-account small {
-    font-size: 0.6875rem;
-  }
-  #vasha-admin .va-logout {
-    padding: 0.5rem 0.6875rem;
-    font-size: 0.6875rem;
-  }
-  #vasha-admin .va-nav {
-    gap: 1.5625rem;
-    justify-content: space-between;
-  }
-  #vasha-admin .va-nav button {
-    font-size: 0.75rem;
-  }
-  #vasha-admin .va-preview {
-    flex-wrap: wrap;
-    gap: 3px;
-  }
-  #vasha-admin .va-preview > span:last-child {
-    display: none;
-  }
-  #vasha-admin main {
-    padding-top: 1.5625rem;
-    min-height: 25rem;
-  }
-  #vasha-admin .va-welcome {
-    grid-template-columns: 1fr;
-    padding: 0.75rem 0 1.875rem;
-    gap: 2.1875rem;
-  }
-  #vasha-admin .va-welcome h1 {
-    font-size: 2.5rem;
-  }
-  #vasha-admin .va-welcome figure {
-    max-width: 27.5rem;
-    width: 100%;
-    margin: 0 auto;
-  }
-  #vasha-admin .va-modules {
-    grid-template-columns: 1fr;
-  }
-  #vasha-admin .va-start-head {
-    display: block;
-  }
-  #vasha-admin .va-start-head p {
-    margin-top: 0.5rem;
-  }
-  #vasha-admin .va-heading {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-  #vasha-admin h1 {
-    font-size: 1.75rem;
-  }
-  #vasha-admin .va-fields {
-    grid-template-columns: 1fr;
-  }
-  #vasha-admin .va-wide {
-    grid-column: auto;
-  }
-  #vasha-admin .va-detail {
-    grid-template-columns: 1fr;
-  }
-  #vasha-admin .va-profile-aside dl {
-    grid-template-columns: 1fr;
-  }
-  #vasha-admin .va-footer {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  #vasha-admin .va-toolbar {
-    padding: 0.9375rem;
-  }
-  #vasha-admin .va-filter {
-    width: 100%;
-  }
-  #vasha-admin .va-search {
-    min-width: 100%;
-  }
-  #vasha-admin input:not([type="checkbox"]),
-  #vasha-admin select {
-    font-size: 1rem;
-  }
-  #vasha-admin .va-profile-top {
-    gap: 0.8125rem;
-  }
-  #vasha-admin .va-profile-top h2 {
-    font-size: 1.25rem;
-  }
-  #vasha-admin .va-profile-top .va-avatar {
-    width: 3.25rem;
-    height: 3.25rem;
-    font-size: 1.125rem;
-  }
-}
-@media (max-width: 390px) {
-  #vasha-admin .va-brand {
-    width: 100%;
-  }
-  #vasha-admin .va-session {
-    margin: 0;
-    justify-content: space-between;
-    width: 100%;
-  }
-  #vasha-admin .va-account .va-avatar {
-    display: grid;
-  }
-  #vasha-admin .va-nav {
-    gap: 0.875rem;
-  }
-  #vasha-admin .va-welcome h1 {
-    font-size: 2.1875rem;
-  }
-}
+
 #vasha-admin .va-employee-identity {
   display: flex;
   align-items: center;
@@ -1007,51 +851,7 @@ body {
 #vasha-admin .va-account small {
   font-size: 0.6875rem;
 }
-@media (max-width: 850px) {
-  #vasha-admin .va-employee-fields,
-  #vasha-admin .va-employee-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 600px) {
-  #vasha-admin .va-employee-fields,
-  #vasha-admin .va-employee-details {
-    grid-template-columns: 1fr;
-    gap: 1.375rem;
-  }
-  #vasha-admin .va-profile-tabs {
-    gap: 5px 1.1875rem;
-  }
-  #vasha-admin .va-profile-tabs button {
-    font-size: 0.75rem;
-    min-height: 2.75rem;
-  }
-  #vasha-admin .va-employee-identity {
-    gap: 0.8125rem;
-    align-items: flex-start;
-  }
-  #vasha-admin .va-employee-identity .va-avatar {
-    width: 2.875rem;
-    height: 2.875rem;
-    font-size: 1rem;
-  }
-  #vasha-admin .va-employee-identity h2 {
-    font-size: 1.1875rem;
-  }
-  #vasha-admin .va-employee-identity p {
-    font-size: 0.75rem;
-  }
-  #vasha-admin .va-account small {
-    font-size: 0.6875rem;
-  }
-  #vasha-admin .va-record-heading {
-    align-items: flex-start;
-  }
-  #vasha-admin .va-record-heading .va-button {
-    white-space: normal;
-    text-align: left;
-  }
-}
+
 #vasha-admin {
   position: relative;
   max-height: none;

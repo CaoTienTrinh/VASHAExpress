@@ -16,6 +16,7 @@
   "name": "vasha-frontend",
   "type": "module",
   "scripts": {
+    "dev:env": "node dev/setup-env.mjs",
     "dev": "next dev --webpack -H 127.0.0.1 -p 3000",
     "build": "next build --webpack",
     "preview": "next start -H 127.0.0.1",

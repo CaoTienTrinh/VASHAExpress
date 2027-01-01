@@ -1,6 +1,10 @@
+/* Match sizeDesktop() in preferences.js before the first client measurement. */
+:root:has(.policy) { --desktop-unit: min(100vw / 112.5, 6px + 100vw / 180); }
 .policy { font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; min-height: 100svh; display: flex; flex-direction: column; }
 .policy-header, .policy-banner .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .policy-header { padding-block: 1rem; }
+/* Reserve the settings button's space until preferences are initialized. */
+.policy-header .header-actions:not(:has(.vasha-settings))::after { content: ""; width: 2.75rem; height: 2.75rem; }
 .policy-header .header-actions a { color: white; background: var(--accent); font-weight: 600; font-size: .9375rem; padding: .68rem 1.25rem; border-radius: 2rem; }
 .policy main { flex: 1; border-top: 1px solid var(--line); }
 .policy main svg { width: 1.35rem; height: 1.35rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
@@ -34,25 +38,7 @@
 .policy-layout section p { margin-top: .85rem; }
 .policy-layout article > a { width: fit-content; font-weight: 600; }
 .policy-layout article > a:hover { text-decoration: underline; text-underline-offset: .25em; }
-@media (max-width: 820px) {
-  .policy-layout { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
-  .policy-index { position: static; max-height: none; }
-  .policy-index a { padding-block: .6rem; }
-  .policy-art { margin: 0; }
-  .policy-pages { justify-content: space-between; gap: .4rem; }
-  .policy-pages a { font-size: .9rem; }
-}
-@media (max-width: 650px) {
-  .policy-header .brand { gap: .4rem; font-size: 1rem; }
-  .policy-header .brand img { width: 1.55rem; height: auto; }
-  .policy-header .header-actions a { padding: .6rem .75rem; font-size: .82rem; }
-  .policy-pages a { flex: 1; text-align: center; flex-direction: column; font-size: .8125rem; padding-block: .85rem; gap: .4rem; text-wrap: balance; }
-  .policy-banner h1 { font-size: 1.8rem; }
-  .policy-banner p { font-size: .875rem; }
-  .policy .policy-art svg:first-child { display: none; }
-  .policy-art { width: 3.5rem; aspect-ratio: 1; }
-  .policy .policy-art svg:last-child { width: 100%; padding: 18%; inset: 0; }
-}
+
 @media (prefers-reduced-motion: no-preference) {
   html:has(.policy) { scroll-behavior: smooth; }
   .policy-pages a::after, .policy-index a { transition: transform .2s, color .2s, background-color .2s; }

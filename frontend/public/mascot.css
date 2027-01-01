@@ -52,19 +52,12 @@ input::placeholder {color:var(--muted)}
 #quiet {font-size:12px;margin-top:11px;color:var(--muted)}
 #quiet:hover {text-decoration:underline}
 @keyframes arrive {from {transform:translateY(5px);opacity:.2}}
-@media(min-width:761px) {
-  :host([overview]) {bottom:clamp(156px,22vh,215px)}
-  :host([overview]) #bubble {bottom:0;right:calc(100% + 8px);max-height:calc(100dvh - 235px)}
-}
-@media(max-width:760px){
-  :host {--size:60px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom))}
-  input {font-size:16px}
-}
+:host([overview]) {bottom:clamp(156px,22vh,215px)}
+:host([overview]) #bubble {bottom:0;right:calc(100% + 8px);max-height:calc(100dvh - 235px)}
+
 :host([map]) {--size:50px;right:9px;bottom:5px}
 :host([map]) #bubble {max-height:calc(100dvh - 90px)}
-@media(max-width:799px){
-  :host([map]) {--size:44px;right:5px;bottom:2px}
-}
+
 @media(prefers-reduced-motion:reduce){
   #bubble {animation:none}
 }
