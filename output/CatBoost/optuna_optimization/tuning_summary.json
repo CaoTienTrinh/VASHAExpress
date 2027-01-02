@@ -1,0 +1,58 @@
+{
+  "model": "CatBoost",
+  "objective": "mean fold RMSE in log1p space (no expm1)",
+  "direction": "minimize",
+  "training_loss": "Huber (log1p space)",
+  "best_value": 0.7013286272800922,
+  "best_params": {
+    "iterations": 692,
+    "learning_rate": 0.3015494326011149,
+    "depth": 10,
+    "random_strength": 0.053761229526727954,
+    "l2_leaf_reg": 7.066626582461089,
+    "loss_function": "Huber:delta=1.5856544794781355",
+    "eval_metric": "RMSE",
+    "task_type": "GPU",
+    "logging_level": "Silent",
+    "allow_writing_files": false
+  },
+  "best_huber_delta": 1.5856544794781355,
+  "best_fold_log_rmse": [
+    0.7032046525059494,
+    0.7011748945080278,
+    0.701684635461537,
+    0.6985584240809937,
+    0.7023833224557317,
+    0.7006784852078034,
+    0.7016159767406024
+  ],
+  "best_fold_fit_seconds": [
+    10.529726598411798,
+    10.780071813613176,
+    9.521115709096193,
+    9.929967861622572,
+    10.727070581167936,
+    10.797907132655382,
+    10.909514285624027
+  ],
+  "best_fold_rounds": [
+    692,
+    692,
+    690,
+    692,
+    691,
+    689,
+    692
+  ],
+  "n_trials": 50,
+  "seed": 42,
+  "tune_seconds": 7636.911994960159,
+  "peak_rss_mb": 6954.75,
+  "peak_vram_mb": NaN,
+  "device": "cuda",
+  "early_stopping": {
+    "monitor": "eval_metric RMSE (log1p space)",
+    "early_stopping_rounds": 10
+  },
+  "metric_note": "Objective and early stopping use RMSE in log1p space (no expm1); training loss is Huber with tuned huber_delta."
+}

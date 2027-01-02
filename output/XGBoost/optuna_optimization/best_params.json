@@ -1,0 +1,15 @@
+{
+  "n_estimators": 1348,
+  "learning_rate": 0.06447838718343751,
+  "max_depth": 10,
+  "subsample": 0.7448002205774172,
+  "colsample_bytree": 0.7674644173190951,
+  "min_child_weight": 12,
+  "reg_alpha": 0.03243595398893575,
+  "reg_lambda": 1.3254809099519465e-08,
+  "tree_method": "hist",
+  "device": "cuda",
+  "verbosity": 0,
+  "objective": "reg:pseudohubererror",
+  "huber_slope": 1.5558668278919143
+}

@@ -1,0 +1,61 @@
+{
+  "model": "XGBoost",
+  "objective": "mean fold RMSE in log1p space (no expm1)",
+  "direction": "minimize",
+  "training_loss": "pseudo-Huber (log1p space)",
+  "best_value": 0.6841973151479449,
+  "best_params": {
+    "n_estimators": 1348,
+    "learning_rate": 0.06447838718343751,
+    "max_depth": 10,
+    "subsample": 0.7448002205774172,
+    "colsample_bytree": 0.7674644173190951,
+    "min_child_weight": 12,
+    "reg_alpha": 0.03243595398893575,
+    "reg_lambda": 1.3254809099519465e-08,
+    "tree_method": "hist",
+    "device": "cuda",
+    "verbosity": 0,
+    "objective": "reg:pseudohubererror",
+    "huber_slope": 1.5558668278919143
+  },
+  "best_huber_delta": 1.5558668278919143,
+  "best_fold_log_rmse": [
+    0.685604989528656,
+    0.6840949058532715,
+    0.6850062608718872,
+    0.6821893453598022,
+    0.6853061318397522,
+    0.6830790638923645,
+    0.6841005086898804
+  ],
+  "best_fold_fit_seconds": [
+    46.23403773456812,
+    45.65857256948948,
+    44.08354252204299,
+    45.524125542491674,
+    44.59712478518486,
+    41.836059618741274,
+    44.45820336043835
+  ],
+  "best_fold_rounds": [
+    1348,
+    1348,
+    1348,
+    1348,
+    1348,
+    1348,
+    1348
+  ],
+  "n_trials": 50,
+  "seed": 42,
+  "tune_seconds": 7142.695850264281,
+  "peak_rss_mb": 6975.84765625,
+  "peak_vram_mb": NaN,
+  "device": "cuda",
+  "early_stopping": {
+    "monitor": "eval_metric RMSE (log1p space)",
+    "early_stopping_rounds": 10
+  },
+  "metric_note": "Objective and early stopping use RMSE in log1p space (no expm1); training loss is pseudo-Huber with tuned huber_delta."
+}

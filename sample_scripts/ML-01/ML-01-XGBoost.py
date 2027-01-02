@@ -13,6 +13,8 @@ from sklearn.model_selection import train_test_split
 from typing import Union
 from pathlib import Path
 import xgboost as xgb
+# UPDATE: torch provides the CUDA VRAM/cache helpers used below.
+import torch
 import pandas as pd
 import numpy as np
 import logging
@@ -24,6 +26,10 @@ import time
 import os
 import gc
 import re
+# UPDATE: run_config input hashing, interpreter, and library versions.
+import hashlib
+import sys
+import sklearn
 # UPDATE: headless plotting for evaluation artifacts.
 import matplotlib
 matplotlib.use("Agg")
@@ -61,7 +67,8 @@ trained_model_dir = output_dir / "trained_model"
 trained_model_dir.mkdir(parents=True, exist_ok=True)
 
 cuda_available = torch.cuda.is_available()
-device = torch.device("cuda" if cuda_available else "cpu")
+# UPDATE: XGBoost expects a string device, not torch.device.
+device = "cuda" if cuda_available else "cpu"
 print(f"Device: {device}")
 
 N_TRIALS = 30
@@ -136,11 +143,27 @@ def _ram_total_mb():
 
 
 def _peak_vram_mb():
-    # UPDATE: CUDA work is asynchronous, so synchronise before reading the counter
-    if not cuda_available:
-        return float('nan')
-    torch.cuda.synchronize()
-    return torch.cuda.max_memory_allocated() / 1e6
+    # UPDATE: PyTorch allocator does not track XGBoost CUDA memory; report unmeasured.
+    return float('nan')
+
+
+# UPDATE: chunked SHA-256 for run_config input hashes.
+def _file_sha256(path):
+    digest = hashlib.sha256()
+    with open(path, 'rb') as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+# UPDATE: mirror the ANN seeding helper for run reproducibility.
+def seed_everything(seed: int = 42):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
 
 
 # In[ ]:
@@ -240,6 +263,14 @@ def _build_train_test(splits: dict, X_raw: pd.DataFrame, y_raw: np.ndarray,
     return np.asarray(X, dtype=np.float32), np.asarray(y, dtype=np.float32)
 
 
+# UPDATE: carve the early-stopping slice from each fold's training set.
+def _carve_stopping(X_temp, y_temp, test_size=0.10, seed=42):
+    X_train, X_stop, y_train, y_stop = train_test_split(
+        X_temp, y_temp, test_size=test_size, random_state=seed
+    )
+    return X_train, X_stop, y_train, y_stop
+
+
 # In[ ]:
 
 
@@ -256,17 +287,17 @@ X_raw, y_raw = _load_raw(splits)
 def base_trial(trial):
     return {
         'n_estimators': trial.suggest_int('n_estimators', 100, 1500),
-        'learning_rate': trial.suggest_float('learning_rate', 1e-5, 1e-2, log=True),
-        'max_depth': trial.suggest_int('max_depth', 3, 10),
-        'subsample': trial.suggest_float('subsample', 0.6, 1.0),
-        'colsample_bytree': trial.suggest_float('colsample_bytree', 0.6, 1.0),
-        'min_child_weight': trial.suggest_float('min_child_weight', 1, 10, log=True),
-        'reg_alpha': trial.suggest_float('reg_alpha', 1e-8, 1.0, log=True),
-        'reg_lambda': trial.suggest_float('reg_lambda', 1e-8, 1.0, log=True),
+        'learning_rate': trial.suggest_float('learning_rate', 0.01, 0.4),
+        'max_depth': trial.suggest_int('max_depth', 1, 10),
+        'subsample': trial.suggest_float('subsample', 0.1, 1.0),
+        'colsample_bytree': trial.suggest_float('colsample_bytree', 0.1, 1.0),
+        'min_child_weight': trial.suggest_int('min_child_weight', 1, 15),
+        'reg_alpha': trial.suggest_float('reg_alpha', 1e-8, 10.0, log=True),
+        'reg_lambda': trial.suggest_float('reg_lambda', 1e-8, 10.0, log=True),
         'tree_method': 'hist',
         'device': device,
         'verbosity': 0,
-        'random_state': INNER_SEED,
+        # UPDATE: random_state is passed explicitly at model construction.
         'objective': 'reg:squarederror'
     }
 
@@ -294,6 +325,8 @@ print(f"Peak RSS after fold cache: {_peak_rss_mb():.1f} MB, peak VRAM: {_peak_vr
 def objective(trial):
     fold_objectives = []
     fold_fit_seconds = []
+    # UPDATE: track boosting rounds per fold for throughput reporting.
+    fold_rounds = []
     params = base_trial(trial)
 
     for fold in folds_cache:
@@ -303,14 +336,20 @@ def objective(trial):
         X_val, y_val = fold['val']
 
         model = xgb.XGBRegressor(**params, eval_metric='rmse', early_stopping_rounds=10, random_state=INNER_SEED)
+        # UPDATE: time each fold fit and record rounds trained.
+        fit_t0 = time.perf_counter()
         model.fit(X_train, y_train, verbose=False, eval_set=[(X_stop, y_stop)])
+        fold_fit_seconds.append(float(time.perf_counter() - fit_t0))
+        fold_rounds.append(int(model.get_booster().num_boosted_rounds()))
 
         y_pred = model.predict(X_val)
 
-        if np.abs(y_pred_scaled).max() > DIVERGENCE_LIMIT:
+        # UPDATE: y_pred_scaled was undefined; check the log-space prediction.
+        if not np.isfinite(y_pred).all() or np.abs(y_pred).max() > DIVERGENCE_LIMIT:
             raise optuna.TrialPruned("Predictions diverged")
 
-        y_pred = np.expm1(y_pred.reshape(-1, 1))
+        # UPDATE: clip predictions at 0 minutes, matching the ANN pipeline.
+        y_pred = np.clip(np.expm1(y_pred.reshape(-1, 1)), 0, None)
         y_val = np.expm1(y_val.reshape(-1, 1))
 
         fold_rmse = root_mean_squared_error(y_pred, y_val)
@@ -323,8 +362,12 @@ def objective(trial):
 
     trial.set_user_attr('fold_rmse', fold_objectives)
     trial.set_user_attr('fold_fit_seconds', fold_fit_seconds)
+    trial.set_user_attr('fold_rounds', fold_rounds)
     trial.set_user_attr('resolved_params', params)
     return float(np.mean(fold_objectives))
+
+# UPDATE: mirror ANN seeding before tuning.
+seed_everything(seed=INNER_SEED)
 
 study = optuna.create_study(direction='minimize', sampler=optuna.samplers.TPESampler(seed=INNER_SEED))
 t0 = time.perf_counter()
@@ -338,16 +381,26 @@ fold_rmse = [t.user_attrs.get('fold_rmse') for t in study.trials]
 for i in range(K_FOLDS):
     trials_df.insert(1 + i, f'fold_rmse_{i+1}', [r[i] if r is not None else None for r in fold_rmse])
 
+# UPDATE: per-fold boosting rounds, mirroring ANN fold_epochs columns.
+fold_rounds = [t.user_attrs.get('fold_rounds') for t in study.trials]
+for i in range(K_FOLDS):
+    trials_df.insert(1 + K_FOLDS + i, f'fold_rounds_{i+1}', [r[i] if r is not None else None for r in fold_rounds])
+
 runtime_rows = []
 for trial in study.trials:
     if trial.state != optuna.trial.TrialState.COMPLETE:
         continue
     trial_fit = trial.user_attrs.get('fold_fit_seconds', [])
+    trial_rounds = trial.user_attrs.get('fold_rounds', [])
     fit_total = float(np.sum(trial_fit))
+    # UPDATE: samples seen = train rows per fold times rounds trained.
+    samples_seen = int(sum(n * r for n, r in zip(fold_n_train, trial_rounds)))
     runtime_rows.append({
         'trial': trial.number,
         'duration_s': float(trial.duration.total_seconds()) if trial.duration is not None else np.nan,
         'fit_seconds_total': fit_total,
+        'rounds_total': int(np.sum(trial_rounds)),
+        'samples_seen': samples_seen,
         'train_samples_per_s': samples_seen / fit_total if fit_total > 0 else np.nan,
     })
 runtime_df = pd.DataFrame(runtime_rows)
@@ -361,8 +414,9 @@ runtime_df.to_csv(tuning_dir / 'runtime.csv', index=False)
 
 best_trial = study.best_trial
 best_params = study.best_trial.user_attrs['resolved_params']
-with open(tuning_dir / 'best_params.pkl', 'w') as f_bp:
-    pickle.dump(best_params, f_bp)
+# UPDATE: align artifact set with ANN (best_params.json instead of pickle).
+with open(tuning_dir / 'best_params.json', 'w') as f_bp:
+    json.dump(best_params, f_bp, indent=2)
 
 tuning_summary = {
     'model': 'XGBoost',
@@ -372,6 +426,8 @@ tuning_summary = {
     'best_params': best_params,
     'best_fold_rmse': [float(v) for v in best_trial.user_attrs.get('fold_rmse', [])],
     'best_fold_fit_seconds': [float(v) for v in best_trial.user_attrs.get('fold_fit_seconds', [])],
+    # UPDATE: record per-fold boosting rounds for the best trial.
+    'best_fold_rounds': [int(v) for v in best_trial.user_attrs.get('fold_rounds', [])],
     'n_trials': len(study.trials),
     'seed': INNER_SEED,
     'tune_seconds': float(tune_seconds),
@@ -383,6 +439,11 @@ tuning_summary = {
 }
 with open(tuning_dir / 'tuning_summary.json', 'w') as f_ts:
     json.dump(tuning_summary, f_ts, indent=2)
+
+# UPDATE: align artifact set with ANN (locked_config.pkl).
+locked = {'hyperparameters': best_params, 'early_stopping_rounds': 10}
+with open(tuning_dir / 'locked_config.pkl', 'wb') as f1:
+    pickle.dump(locked, f1)
 
 
 # ### Evaluation helpers
@@ -492,13 +553,28 @@ def _segment_table(meta, y_true, y_pred):
     return pd.DataFrame(rows)
 
 
+# UPDATE: single-row XGBoost inference latency (median over a small sample).
+def _single_row_latency(model, X_array, n_rows=200):
+    n_rows = min(n_rows, len(X_array))
+    latencies = []
+    for i in range(n_rows):
+        x = X_array[i:i+1]
+        t0 = time.perf_counter()
+        _ = model.predict(x)
+        latencies.append(time.perf_counter() - t0)
+    return float(np.median(latencies) * 1000)
+
+
 # ### Model training
 
 # In[ ]:
 
 
-with open(tuning_dir / 'best_params.pkl', "rb") as f2:
-    xgb_best_params = pickle.load(f2)
+with open(tuning_dir / 'locked_config.pkl', "rb") as f2:
+    locked_config = pickle.load(f2)
+
+# UPDATE: read best params from the locked config, matching ANN.
+xgb_best_params = locked_config["hyperparameters"]
 
 
 # In[ ]:
@@ -520,16 +596,14 @@ X_ext, y_ext = _build_train_test(splits, X_external_raw, y_external_raw, 'extern
 X_modeling_raw = y_modeling_raw = X_external_raw = y_external_raw = None
 gc.collect()
 
+# UPDATE: mirror ANN seeding before the final refit.
+seed_everything(seed=EXTERNAL_SEED)
+
 model = xgb.XGBRegressor(**xgb_best_params, eval_metric='rmse', early_stopping_rounds=10, random_state=EXTERNAL_SEED)
 
 fit_t0 = time.perf_counter()
 model.fit(X_train, y_train, verbose=False, eval_set=[(X_val, y_val)])
 fit_seconds = float(time.perf_counter() - fit_t0)
-
-y_pred = model.predict(X_test)
-
-y_pred = np.expm1(y_pred.reshape(-1, 1))
-y_test = np.expm1(y_test.reshape(-1, 1))
 
 infer_t0 = time.perf_counter()
 y_pred_val = model.predict(X_val)
@@ -539,11 +613,15 @@ y_pred_ext = model.predict(X_ext)
 infer_seconds = float(time.perf_counter() - infer_t0)
 infer_samples = len(X_val) + len(X_test) + len(X_ext)
 
+# UPDATE: single-row serving latency (median over a small sample).
+latency_ms_median = _single_row_latency(model, X_test, n_rows=200)
+
 split_parts = {'outer_val': 'validate', 'outer_test': 'test', 'external': 'external'}
 split_preds = {
-    'outer_val': (np.expm1(y_pred_val.reshape(-1, 1)), np.expm1(y_val).reshape(-1, 1)),
-    'outer_test': (np.expm1(y_pred_test.reshape(-1, 1)), np.expm1(y_test).reshape(-1, 1)),
-    'external': (np.expm1(y_pred_ext.reshape(-1, 1)), np.expm1(y_true_ext).reshape(-1, 1)),
+    # UPDATE: clip predictions at 0 minutes, matching the ANN pipeline.
+    'outer_val': (np.clip(np.expm1(y_pred_val.reshape(-1, 1)), 0, None), np.expm1(y_val).reshape(-1, 1)),
+    'outer_test': (np.clip(np.expm1(y_pred_test.reshape(-1, 1)), 0, None), np.expm1(y_test).reshape(-1, 1)),
+    'external': (np.clip(np.expm1(y_pred_ext.reshape(-1, 1)), 0, None), np.expm1(y_ext).reshape(-1, 1)),  # UPDATE: y_ext replaces undefined y_true_ext.
 }
 for name, part in split_parts.items():
     y_pred, y_true = split_preds[name]
@@ -570,16 +648,21 @@ with open(trained_model_dir / 'preprocessors.pkl', 'wb') as f:
         'X_scaler': splits['outer']['X_scaler'],
     }, f)
 
+# UPDATE: total samples seen = train rows times boosted rounds.
+rounds_run = int(model.get_booster().num_boosted_rounds())
+
 training_runtime = {
     'model': 'XGBoost',
     'fit_seconds': fit_seconds,
     'n_train': int(len(X_train)),
+    'train_samples_per_s': float(len(X_train) * rounds_run / fit_seconds) if fit_seconds > 0 else np.nan,
     'infer_seconds': infer_seconds,
     'infer_samples': int(infer_samples),
     'infer_samples_per_s': float(infer_samples / infer_seconds) if infer_seconds > 0 else np.nan,
     'single_row_latency_ms_median': latency_ms_median,
-    'model_param_count': int(sum(p.numel() for p in model.parameters())),
-    'model_file_bytes': int((trained_model_dir / 'trained_model.pt').stat().st_size),
+    # UPDATE: GBDT size surrogate replaces torch parameter count; model file is JSON.
+    'n_boosted_rounds': rounds_run,
+    'model_file_bytes': int((trained_model_dir / 'trained_model.json').stat().st_size),
     'peak_rss_mb': float(_peak_rss_mb()),
     'peak_vram_mb': float(_peak_vram_mb()),
     'device': str(device),
@@ -587,6 +670,37 @@ training_runtime = {
     'target_transform': 'log1p',
 }
 pd.DataFrame([training_runtime]).to_csv(artifacts_dir / 'runtime.csv', index=False)
+
+# UPDATE: record per-run config (split metadata, input hashes, seeds, library versions).
+input_paths = {
+    'modeling_parquet': project_root / splits['meta']['modeling_path'],
+    'external_parquet': project_root / splits['meta']['external_path'],
+    'splits_pickle': data_path,
+}
+run_config = {
+    'model': 'XGBoost',
+    'target': splits['meta']['target'],
+    'target_transform': splits['meta']['target_transform'],
+    'feature_columns': splits['meta']['columns'],
+    'n_features_encoded': int(X_train.shape[1]),
+    'k_folds': K_FOLDS,
+    'seeds': {'INNER_SEED': INNER_SEED, 'EXTERNAL_SEED': EXTERNAL_SEED},
+    'split_rows': {part: int(len(splits['outer'][part]['position'])) for part in ('train', 'validate', 'test', 'external')},
+    'inputs': {name: {'path': str(path.relative_to(project_root)), 'bytes': int(path.stat().st_size), 'sha256': _file_sha256(path)}
+               for name, path in input_paths.items()},
+    'library_versions': {
+        'python': sys.version.split()[0],
+        'numpy': np.__version__,
+        'pandas': pd.__version__,
+        'scikit_learn': sklearn.__version__,
+        'xgboost': xgb.__version__,
+        'torch': torch.__version__,
+        'optuna': optuna.__version__,
+    },
+    'device': str(device),
+}
+with open(artifacts_dir / 'run_config.json', 'w') as f:
+    json.dump(run_config, f, indent=2)
 
 
 # ### Final evaluation
@@ -669,7 +783,7 @@ metrics_payload = {
     'baselines': baselines_df.to_dict(orient='records'),
     'runtime': runtime_df.to_dict(orient='records')[0],
     'notes': {
-        'outer_val': 'outer validate split; also monitored by Eearly Stopping in the refit (optimistic)',
+        'outer_val': 'outer validate split; also monitored by Early Stopping in the refit (optimistic)',
         'outer_test': 'outer test split; untouched until final evaluation',
         'external': 'chronological October holdout; untouched until final evaluation',
         'bootstrap': 'percentile bootstrap, 200 resamples, seed=EXTERNAL_SEED',
@@ -677,4 +791,49 @@ metrics_payload = {
 }
 with open(eval_dir / 'metrics.json', 'w') as f:
     json.dump(metrics_payload, f, indent=2, default=float)
+
+
+# ### Evaluation plots
+
+# In[ ]:
+
+
+# UPDATE: evaluation plots (prediction vs target, residuals, per-city MAE).
+for name in split_parts:
+    df = pred_dfs[name]
+    y_true = df['y_true'].to_numpy()
+    y_pred = df['y_pred'].to_numpy()
+
+    upper = float(np.percentile(np.concatenate([y_true, y_pred]), 99.5))
+    fig, ax = plt.subplots(figsize=(5, 5))
+    ax.hexbin(y_true, y_pred, gridsize=60, bins='log', mincnt=1)
+    ax.plot([0, upper], [0, upper], color='red', linewidth=1)
+    ax.set_xlim(0, upper)
+    ax.set_ylim(0, upper)
+    ax.set_xlabel('y_true (minutes)')
+    ax.set_ylabel('y_pred (minutes)')
+    ax.set_title(f'{name}: prediction vs target')
+    fig.tight_layout()
+    fig.savefig(model_out_dir / f'pred_vs_target_{name}.png', dpi=120)
+    plt.close(fig)
+
+    residual = y_pred - y_true
+    lo, hi = np.percentile(residual, [1, 99])
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.hist(np.clip(residual, lo, hi), bins=60)
+    ax.set_xlabel('residual (y_pred - y_true, minutes)')
+    ax.set_ylabel('count')
+    ax.set_title(f'{name}: residuals (clipped 1-99%)')
+    fig.tight_layout()
+    fig.savefig(model_out_dir / f'residuals_{name}.png', dpi=120)
+    plt.close(fig)
+
+    seg = segments_df[(segments_df['split'] == name) & (segments_df['segment'] == 'city_std')].sort_values('mae')
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.bar(seg['value'], seg['mae'])
+    ax.set_ylabel('MAE (minutes)')
+    ax.set_title(f'{name}: MAE by city')
+    fig.tight_layout()
+    fig.savefig(model_out_dir / f'per_city_mae_{name}.png', dpi=120)
+    plt.close(fig)
 

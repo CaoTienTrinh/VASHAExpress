@@ -1,0 +1,63 @@
+{
+  "model": "LightGBM",
+  "objective": "mean fold RMSE in log1p space (no expm1)",
+  "direction": "minimize",
+  "training_loss": "Huber (log1p space)",
+  "best_value": 0.7045911241571593,
+  "best_params": {
+    "n_estimators": 1329,
+    "learning_rate": 0.2413736753984673,
+    "max_depth": 3,
+    "num_leaves": 93,
+    "bagging_fraction": 0.8586829280400639,
+    "feature_fraction": 0.9973790849247497,
+    "min_child_samples": 9,
+    "reg_alpha": 2.2280186496653553e-07,
+    "reg_lambda": 6.20179013586202e-08,
+    "bagging_freq": 1,
+    "device": "cuda",
+    "verbosity": -1,
+    "objective": "huber",
+    "alpha": 0.9598664808374544,
+    "metric": "rmse"
+  },
+  "best_huber_delta": 0.9598664808374544,
+  "best_fold_log_rmse": [
+    0.6989615808283075,
+    0.7255918554589593,
+    0.6947371413141479,
+    0.690202360217633,
+    0.7262935796277552,
+    0.6981038555634531,
+    0.6982474960898593
+  ],
+  "best_fold_fit_seconds": [
+    115.80959744751453,
+    12.009581971913576,
+    169.49625462293625,
+    184.6739564873278,
+    14.554932709783316,
+    97.74271865561604,
+    108.4478638060391
+  ],
+  "best_fold_rounds": [
+    868,
+    86,
+    1222,
+    1329,
+    99,
+    749,
+    809
+  ],
+  "n_trials": 50,
+  "seed": 42,
+  "tune_seconds": 33659.220967411995,
+  "peak_rss_mb": 6994.89453125,
+  "peak_vram_mb": NaN,
+  "device": "cuda",
+  "early_stopping": {
+    "monitor": "eval_metric RMSE (log1p space)",
+    "early_stopping_rounds": 10
+  },
+  "metric_note": "Objective and early stopping use RMSE in log1p space (no expm1); training loss is Huber with tuned huber_delta."
+}

@@ -132,7 +132,8 @@ Features (18) are `splits['meta']['columns']`: `city_std`, `courier_id`, `aoi_id
 `is_weekday`, `min_sin/cos`, `hour_sin/cos`, `day_of_week_sin/cos`, `month_sin/cos`.
 `month` is in the parquet for segmentation only. The feature list is locked to the
 contract: adding raw coordinates, GPS lag, or restoring `accept_time`/`ds` is a contract
-revision, not a default.
+revision, not a default. Candidate expansions are recorded in §6 (deferred until the
+current setup is baselined).
 
 ### Split design and preprocessing
 
@@ -174,25 +175,29 @@ direction (if adopted, target encoding must stay fold-local).
 
 - Optuna per model, **one** hyperparameter set per model, `N_TRIALS = 30`, sampler seed
   `INNER_SEED=42`.
-- Objective: mean fold RMSE in minutes after `expm1` clipped at 0 across the 7 CV folds
-  (minimize); same objective across all candidate models.
+- Objective: mean fold RMSE in `log1p` space (no `expm1`) across the 7 CV folds
+  (minimize); same objective across all candidate models. Training loss is Huber in
+  `log1p` space with tuned `huber_delta`; the Optuna objective stays RMSE because Huber's
+  scale depends on `huber_delta` and is not comparable across trials or models.
 - Folds are built and transformed once before the study; cached float32 arrays are reused
   across trials.
 - Early stopping: carve 10% from each fold's training set (`_carve_stopping`, seed
-  `INNER_SEED`); early stop on the carved slice in log space; score on the fold validation
-  set only. ANN: `EarlyStopping(val_loss, patience=10, min_delta=1e-5)`, global
-  `EPOCHS = 150` budget, no checkpoint saving, stopping-point model evaluated directly.
-  GBDTs: `early_stopping_rounds=10` on the carved slice; GBDT equivalents use
-  `eval_set`/`callbacks`; the stopping-point model is evaluated directly.
-- Record per-trial params, per-fold loss, per-fold fit seconds and per-fold rounds
-  (ANN: `fold_epochs_1..7`; GBDTs: `fold_rounds_1..7`), mean loss, duration, state,
-  runtime/throughput (`runtime.csv`: duration, fit seconds, rounds/epochs, samples seen,
-  train samples/s).
+  `INNER_SEED`); early stop on the carved slice using RMSE in `log1p` space; score on the
+  fold validation set only. ANN: `EarlyStopping(val_rmse, patience=10, min_delta=1e-5)`,
+  global `EPOCHS = 150` budget, no checkpoint saving, stopping-point model evaluated
+  directly. GBDTs: `early_stopping_rounds=10` on the carved slice with log-space RMSE
+  eval metric; GBDT equivalents use `eval_set`/`callbacks`; the stopping-point model is
+  evaluated directly.
+- Record per-trial params, per-fold loss (`fold_log_rmse_1..7`), per-fold fit seconds and
+  per-fold rounds (ANN: `fold_epochs_1..7`; GBDTs: `fold_rounds_1..7`), mean loss,
+  duration, state, runtime/throughput (`runtime.csv`: duration, fit seconds,
+  rounds/epochs, samples seen, train samples/s).
 - Seeds: `INNER_SEED=42`, `EXTERNAL_SEED=21`; `seed_everything` before tuning and before
   the final refit (GBDT notebooks mirror the ANN helper); record seeds in artifacts.
-- Metric note: tuning objective is mean fold RMSE in minutes after `expm1` clipped at 0;
-  early stopping monitors log-space loss; evaluated weights are the stopping-point model
-  (no best-epoch restoration). State the same objective for all candidate models.
+- Metric note: tuning objective is mean fold RMSE in `log1p` space (no `expm1`);
+  training loss is Huber in `log1p` space with tuned `huber_delta`; early stopping
+  monitors RMSE in `log1p` space; evaluated weights are the stopping-point model (no
+  best-epoch restoration). State the same objective for all candidate models.
 - Leakage note (accepted 2026-12-22): stored encoders/scalers were fit on the full fold
   train set before the 10% carve, so the stop slice has faint encoder leakage; accepted
   for simplicity, no refit on the post-carve subset.
@@ -202,23 +207,32 @@ direction (if adopted, target encoding must stay fold-local).
 - **Deterministic ANN**: `num_layers` 1–6; per-layer `n_units_l*` 16–512; `dropout`
   0.0–0.5; `residual_activation`, `head_activation` ∈ {ReLU, LeakyReLU, GELU, Tanh};
   `lr` 1e-5–1e-2; `weight_decay` 1e-6–1e-2 (log); `optimizer` ∈ {Adam, AdamW};
-  `batch_size` ∈ {32, 64, 128}; `EPOCHS = 150`.
+  `batch_size` ∈ {32, 64, 128}; `huber_delta` 0.1–2.0 (log); training loss Huber in
+  `log1p` space; `EPOCHS = 150`.
 - **XGBoost**: `n_estimators` 100–1500; `learning_rate` 0.01–0.4; `max_depth` 1–10;
   `subsample` 0.1–1.0; `colsample_bytree` 0.1–1.0; `min_child_weight` 1–15 (int);
-  `reg_alpha` 1e-8–10.0 (log); `reg_lambda` 1e-8–10.0 (log); fixed `tree_method='hist'`,
-  `objective='reg:squarederror'`, `eval_metric='rmse'`, `device` string, `verbosity=0`.
+  `reg_alpha` 1e-8–10.0 (log); `reg_lambda` 1e-8–10.0 (log); `huber_delta` 0.1–2.0 (log)
+  mapped to `huber_slope`; fixed `tree_method='hist'`,
+  `objective='reg:pseudohubererror'`, `eval_metric='rmse'`, `device` string, `verbosity=0`;
+  `base_score` is set to the fold-train mean during tuning and the outer-train mean in
+  the refit (pseudo-Huber initialisation workaround).
 - **CatBoost**: `iterations` 100–1500; `learning_rate` 0.01–0.4; `depth` 1–10;
-  `random_strength` 1e-8–1.0 (log); `l2_leaf_reg` 1e-8–10.0 (log); fixed
-  `loss_function='RMSE'`, `eval_metric='RMSE'`, `task_type='GPU' if cuda_available else
-  'CPU'`, `logging_level='Silent'`, `allow_writing_files=False`.
+  `random_strength` 1e-8–1.0 (log); `l2_leaf_reg` 0.1–10.0 (log, floor added because
+  Huber is unstable at very small values); `huber_delta` 0.1–2.0 (log); fixed
+  `loss_function='Huber:delta=<huber_delta>'`, `eval_metric='RMSE'`,
+  `task_type='GPU' if cuda_available else 'CPU'`, `logging_level='Silent'`,
+  `allow_writing_files=False`; the target is centered by the train log1p mean during
+  fitting and the mean is restored before prediction (Huber stability workaround).
 - **LightGBM**: `n_estimators` 100–1500; `learning_rate` 0.01–0.4; `max_depth` 1–10;
   `num_leaves` 2–256; `bagging_fraction` 0.1–1.0; `feature_fraction` 0.1–1.0;
   `min_child_samples` 1–15 (int); `reg_alpha` 1e-8–10.0 (log); `reg_lambda` 1e-8–10.0
-  (log); fixed `bagging_freq=1`, `objective='regression'`, `metric='rmse'`,
-  `device='gpu' if cuda_available else 'cpu'`, `verbosity=-1`.
-- GBDT ranges follow `sample_scripts/Final-Framework.py`; Huber/MAE objectives from that
-  reference are not adopted (squared-error/RMSE retained for ML-01 comparability).
-  `random_state`/`random_seed` are passed at model construction, not in the space.
+  (log); `huber_delta` 0.1–2.0 (log) mapped to `alpha`; fixed `bagging_freq=1`,
+  `objective='huber'`, `metric='rmse'`, `device='gpu' if cuda_available else 'cpu'`,
+  `verbosity=-1`.
+- GBDT ranges follow `sample_scripts/Final-Framework.py`; Huber is adopted as the training
+  loss in `log1p` space while RMSE in `log1p` space remains the common tuning/evaluation
+  objective. `random_state`/`random_seed` are passed at model construction, not in the
+  space.
 
 ### Model selection after tuning
 
@@ -268,7 +282,7 @@ Goal: choose the final candidate(s) from the four deterministic models.
 ```text
 output/<Model>/
   optuna_optimization/
-    optuna_trials.csv          # per-trial params + fold_rmse_1..7 + fold_rounds/epochs + seed
+    optuna_trials.csv          # per-trial params + fold_log_rmse_1..7 + fold_rounds/epochs + seed
     runtime.csv                # per-trial tuning cost/throughput
     best_params.json
     tuning_summary.json
@@ -338,8 +352,13 @@ Accepted:
   the carve); documented, no refit.
 - 2026-12-26 — `outer.validation` is used as the early-stopping `eval_set` in the final
   refit (metrics marked optimistic); `outer.test` and `external` stay untouched.
-- GBDT search spaces follow `Final-Framework.py` ranges with squared-error/RMSE
-  objectives (no Huber); device switches as listed above.
+- 2026-12-31 — Huber training loss with tuned `huber_delta`; tuning objective and early
+  stopping use RMSE in `log1p` space. XGBoost `base_score` is set to the train mean and
+  CatBoost centers the log1p target (with `l2_leaf_reg >= 0.1`) because the installed
+  libraries' Huber implementations are numerically unstable otherwise.
+- GBDT search spaces follow `Final-Framework.py` ranges; Huber is the training loss in
+  `log1p` space while RMSE in `log1p` space is the common objective; device switches as
+  listed above.
 - CatBoost uses `task_type='GPU'/'CPU'`; LightGBM uses `device='gpu'/'cpu'`; XGBoost uses
   `device='cuda'/'cpu'`.
 - GBDT notebooks write `run_config.json` with input hashes (chunked SHA-256), seeds and
@@ -358,6 +377,30 @@ Open:
 - `device` vocabulary differs across models (`cuda` vs `gpu`); optional cross-model
   cleanup.
 - GPU paths are unverified locally (`cuda_available` is False).
+
+### Deferred: feature-expansion candidates (post-baseline)
+
+Decision (2026-12-31): run and evaluate the current 18-feature setup first; these
+candidates are recorded for review afterwards, not adopted now. Each is a contract
+revision and requires rebuilding `modeling.parquet`/`external.parquet` (and therefore
+`ml01_processed.pkl`, whose positions index that row order).
+
+| Candidate | Status | Evidence / constraint | Cost to adopt |
+|---|---|---|---|
+| Raw stop coords `lng`, `lat` | permitted by lock (`role=feature`), dropped after derivation | not present in processed parquet; coarse spatial signal already absorbed by `aoi_id`/`region_id` target encoding | re-derive + re-encode; retune all models |
+| Accept GPS `accept_gps_lng`, `accept_gps_lat` | permitted by lock, dropped after derivation | 3,377 nulls in the locked 4,514,661 rows (~0.075%) | as above; null handling needed |
+| `accept_time` (absolute / day-level) | permitted by lock, dropped after cyclic derivation | extrapolates poorly to the October `external` holdout by construction | re-derive + re-encode; time-aware validation |
+| `accept_gps_time` / GPS lag | permitted by lock, unused | empirically vacuous: identical to `accept_time` in 4,514,661 / 4,514,661 rows (lag = 0, no nulls) | rule out; no signal to extract |
+| `month` | in processed parquet, segmentation only | not in `meta['columns']` | already available; add only if for segmentation, not as feature |
+| Road features (Layer 3 spatial join: network distance, `fclass`, `maxspeed`) | outside locked datasets; join permitted (`city_std` + proximity after CRS transform), never run | largest unused source of travel-time signal, but a new feature family | new spatial-join pipeline; road graph distance |
+| Courier workload / queue at accept (point-in-time) | derived, not in lock | needs historical orders per `(city_std, courier_id)` strictly before `accept_time`; leak-free construction required | new pipeline + contract revision |
+| Second-harmonic / interaction time terms (hour × city, weekday × hour) | derived from existing raw fields | representation choice within the current contract | lowest cost; derived features only |
+| Native categoricals for GBDTs | noted in §3 preprocessing practice | encoding lever on existing fields; fold-local target encoding mandatory | model-side change only |
+
+Not candidates (hard exclusions, not oversights): post-decision fields (`delivery_time`,
+`delivery_gps_*`), `flag_*` columns (target-derived), `order_id` (identifier), `city`
+(redundant with `city_std`), and the pickle/trajectory branches (not joinable to the CSV
+branch by contract).
 
 ## 7. Superseded records
 

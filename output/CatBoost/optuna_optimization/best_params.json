@@ -1,0 +1,12 @@
+{
+  "iterations": 692,
+  "learning_rate": 0.3015494326011149,
+  "depth": 10,
+  "random_strength": 0.053761229526727954,
+  "l2_leaf_reg": 7.066626582461089,
+  "loss_function": "Huber:delta=1.5856544794781355",
+  "eval_metric": "RMSE",
+  "task_type": "GPU",
+  "logging_level": "Silent",
+  "allow_writing_files": false
+}
