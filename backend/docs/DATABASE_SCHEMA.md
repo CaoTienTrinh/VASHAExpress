@@ -2,7 +2,7 @@
 
 ## 1. Database Overview
 
-Backend sử dụng hai database PostgreSQL độc lập. Trong MVP, cả hai có thể chạy trên cùng một PostgreSQL Server. Tên mặc định có thể thay đổi theo môi trường.
+Backend sử dụng hai database PostgreSQL độc lập. Khi chạy trực tiếp, hai database có thể cùng nằm trên một PostgreSQL Server. Tên mặc định có thể thay đổi theo môi trường.
 
 | Database | Tên mặc định | Phạm vi |
 |---|---|---|
@@ -11,6 +11,7 @@ Backend sử dụng hai database PostgreSQL độc lập. Trong MVP, cả hai c�
 
 ### 1.1. Database Separation Rules
 
+- Docker Compose chạy hai container PostgreSQL riêng, mỗi container có volume và tài khoản quản trị riêng. DE chỉ được đọc hai bảng đơn hàng trong Operational.
 - Mỗi database có cấu hình kết nối, quyền truy cập và lịch sử migration riêng. Chạy script tạo bảng trên đúng database đích.
 - Chỉ lưu dữ liệu tài khoản và xác thực trong Account. Seed Script khởi tạo Admin chỉ kết nối Account.
 - Chỉ lưu hai bảng đơn hàng trong Operational. Không tạo khóa ngoại hoặc giao dịch xuyên hai database trong MVP.
@@ -188,7 +189,7 @@ users (1) -------- (N) refresh_tokens
 
 ## 3. Operational Database
 
-Schema của `vashaexpress_operational` được khởi tạo qua Alembic. Tham khảo [schema SQL](../database/scripts/002_create_operational_schema.sql) và [hướng dẫn nạp dữ liệu](../README.md#nạp-dữ-liệu-vào-operational).
+Schema của `vashaexpress_operational` được khởi tạo qua Alembic. Tham khảo [schema SQL](../database/scripts/002_create_operational_schema.sql) và [quy trình nạp dữ liệu](DOCKER_DEPLOYMENT.md#7-khởi-tạo-dữ-liệu-operational).
 
 ### 3.1. Table: `pickup_orders`
 
@@ -240,6 +241,21 @@ Schema của `vashaexpress_operational` được khởi tạo qua Alembic. Tham 
 | `delivery_gps_lat` | `DOUBLE PRECISION` | Vĩ độ GPS lúc hoàn thành |
 | `ds` | `BIGINT` | Ngày giao hàng dạng mã tháng/ngày, ví dụ `706` là 6 tháng 7 |
 
+### 3.3. Phạm vi của order_id
+
+Mỗi bảng có khóa chính `order_id` riêng. Một mã có thể xuất hiện trong cả `pickup_orders` và `delivery_orders`. Khi gộp dữ liệu hai bảng, cần giữ cả loại đơn và mã để phân biệt bản ghi.
+
+### 3.4. Quy tắc nạp dữ liệu
+
+Loader tự động chỉ nạp bảng trống. Chế độ `--sync` bổ sung mã còn thiếu trong từng bảng. Chính sách giữ nguyên bản ghi cũ khi trùng mã do câu lệnh INSERT của loader quyết định. Khóa chính chỉ bảo đảm tính duy nhất trong bảng.
+
+### 3.5. Quyền truy cập Operational
+
+| Role mặc định | Quyền trên hai bảng đơn hàng |
+|---|---|
+| `operational_user` | SELECT, INSERT, UPDATE, DELETE. Có thêm quyền tạo bảng tạm trong database để nạp CSV |
+| `de_reader` | SELECT |
+
 Schema Raw Data và Processed Data cần được đối chiếu với thiết kế chính thức từ Data Engineer.
 
 ## 4. Analysis & Prediction Database
@@ -261,8 +277,9 @@ Chưa tự tạo schema cho nhóm này khi chưa có đặc tả ML.
 | Hạng mục | Trạng thái |
 |---|---|
 | Kiến trúc database | Đã thống nhất tách Account và Operational thành hai database PostgreSQL độc lập |
-| Account & Authorization | Đã thống nhất định hướng |
-| Operational Database | Đã có thiết kế bảng |
+| Account & Authorization | Đã triển khai schema, migration và seed |
+| Operational Database | Đã triển khai schema, migration và kiểm thử nạp CSV |
+| Operational Read Access | Đã kiểm tra quyền đọc của DE trên cả hai bảng. Chờ xác nhận ingestion thực tế |
 | Raw Data | Cần đối chiếu với thiết kế chính thức từ DE |
 | Processed Data | Đã nhận schema sơ bộ cho nhóm Logistics Analytics; chưa chốt phương thức tích hợp |
 | Analysis & Prediction | Chờ thống nhất với AI Engineer |

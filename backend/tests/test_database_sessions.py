@@ -18,7 +18,7 @@ def test_engine_bindings_from_settings(monkeypatch, tmp_path):
         account_database_url=f"sqlite:///{tmp_path}/accounts.db",
         operational_database_url=f"sqlite:///{tmp_path}/orders.db",
     )
-    monkeypatch.setattr(config, "get_settings", lambda: settings)
+    monkeypatch.setattr(config, "DatabaseSettings", lambda: settings)
     bindings = runpy.run_path(session.__file__)
     try:
         with bindings["AccountSessionLocal"]() as accounts, bindings["OperationalSessionLocal"]() as orders:

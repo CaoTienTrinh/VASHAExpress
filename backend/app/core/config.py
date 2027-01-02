@@ -41,16 +41,13 @@ def database_target(url: URL) -> tuple:
     return url.get_backend_name(), str(host).lower(), str(port), database
 
 
-class Settings(BaseSettings):
+class EnvironmentSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore",
                                       hide_input_in_errors=True)
 
-    account_database_url: str = Field(default="", repr=False)
-    account_db_host: str = "127.0.0.1"
-    account_db_port: int = Field(default=5432, ge=1, le=65535)
-    account_db_name: str = "vashaexpress_account"
-    account_db_username: str = ""
-    account_db_password: str = Field(default="", repr=False)
+
+class OperationalSettings(EnvironmentSettings):
+    """Cấu hình riêng cho loader, không yêu cầu Account hay khóa JWT."""
 
     operational_database_url: str = Field(default="", repr=False)
     operational_db_host: str = "127.0.0.1"
@@ -59,11 +56,27 @@ class Settings(BaseSettings):
     operational_db_username: str = ""
     operational_db_password: str = Field(default="", repr=False)
 
-    jwt_secret: str = Field(min_length=32, repr=False)
-    cookie_secure: bool = False
-    allowed_origins: list[str] = ["http://127.0.0.1:8000", "http://localhost:8000"]
-    seed_admin_username: str = "admin"
-    seed_admin_password: str | None = Field(default=None, repr=False)
+    @model_validator(mode="after")
+    def normalize_operational_url(self):
+        if self.operational_database_url or self.operational_db_username or self.operational_db_password:
+            operational = build_database_url(
+                "OPERATIONAL", self.operational_database_url, self.operational_db_host,
+                self.operational_db_port, self.operational_db_name, self.operational_db_username,
+                self.operational_db_password,
+            )
+            self.operational_database_url = operational.render_as_string(hide_password=False)
+        return self
+
+
+class DatabaseSettings(OperationalSettings):
+    """Cấu hình kết nối cho API, Alembic và seed. Chỉ Account là bắt buộc."""
+
+    account_database_url: str = Field(default="", repr=False)
+    account_db_host: str = "127.0.0.1"
+    account_db_port: int = Field(default=5432, ge=1, le=65535)
+    account_db_name: str = "vashaexpress_account"
+    account_db_username: str = ""
+    account_db_password: str = Field(default="", repr=False)
 
     @model_validator(mode="after")
     def build_database_urls(self):
@@ -73,16 +86,25 @@ class Settings(BaseSettings):
             self.account_db_name, self.account_db_username, self.account_db_password,
         )
         self.account_database_url = account.render_as_string(hide_password=False)
-        if self.operational_database_url or self.operational_db_username or self.operational_db_password:
-            operational = build_database_url(
-                "OPERATIONAL", self.operational_database_url, self.operational_db_host,
-                self.operational_db_port, self.operational_db_name, self.operational_db_username,
-                self.operational_db_password,
-            )
-            if database_target(account) == database_target(operational):
+        if self.operational_database_url:
+            if database_target(account) == database_target(make_url(self.operational_database_url)):
                 raise ValueError("Account và Operational phải sử dụng hai database riêng biệt")
-            self.operational_database_url = operational.render_as_string(hide_password=False)
         return self
+
+
+class SeedSettings(EnvironmentSettings):
+    """Thông tin tạo quản trị viên ứng dụng lần đầu."""
+
+    seed_admin_username: str = "admin"
+    seed_admin_password: str | None = Field(default=None, repr=False)
+
+
+class Settings(DatabaseSettings, SeedSettings):
+    """FastAPI luôn yêu cầu khóa JWT hợp lệ."""
+
+    jwt_secret: str = Field(min_length=32, repr=False)
+    cookie_secure: bool = False
+    allowed_origins: list[str] = ["http://127.0.0.1:8000", "http://localhost:8000"]
 
 
 @lru_cache

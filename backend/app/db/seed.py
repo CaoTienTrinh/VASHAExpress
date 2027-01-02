@@ -2,7 +2,7 @@
 from sqlalchemy import select
 
 from app.core import constants as c
-from app.core.config import get_settings
+from app.core.config import SeedSettings
 from app.core.security import hash_password
 from app.db.session import AccountSessionLocal
 from app.models import Permission, Role, User
@@ -10,7 +10,7 @@ from app.models import Permission, Role, User
 
 def main() -> None:
     """Bổ sung vai trò và quyền còn thiếu, rồi tạo Admin đầu tiên nếu chưa có tài khoản mang vai trò này."""
-    settings = get_settings()
+    settings = SeedSettings()
     with AccountSessionLocal() as db:
         roles = {}
         for name, description in c.DEFAULT_ROLES.items():

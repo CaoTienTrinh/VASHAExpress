@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import get_settings
+from app.core.config import DatabaseSettings
 from app.core.exceptions import AppError
 
 
@@ -18,7 +18,7 @@ def _create_engine(url: str):
     return create_engine(url, pool_pre_ping=True, hide_parameters=True, connect_args=options)
 
 
-settings = get_settings()
+settings = DatabaseSettings()
 account_engine = _create_engine(settings.account_database_url)
 AccountSessionLocal = sessionmaker(account_engine, autoflush=False, expire_on_commit=False)
 

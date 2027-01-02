@@ -1,28 +1,147 @@
+# Khởi tạo hai database, nạp dữ liệu và kiểm tra quyền đọc của DE trước khi chạy API.
 name: vasha-backend
+
+x-postgres: &postgres
+  image: postgres:18
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d \"$$POSTGRES_DB\""]
+    interval: 3s
+    timeout: 5s
+    retries: 30
+
+# Chỉ migration build image. API và các tác vụ khởi tạo dùng lại image này.
+x-backend: &backend
+  image: ${BACKEND_IMAGE:-vasha-backend-local:dev}
+  pull_policy: never
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-account: &account
+  ACCOUNT_DB_HOST: account-db
+  ACCOUNT_DB_NAME: ${ACCOUNT_DB_NAME:-vashaexpress_account}
+  ACCOUNT_DB_USERNAME: ${ACCOUNT_DB_USERNAME:?Set ACCOUNT_DB_USERNAME}
+  ACCOUNT_DB_PASSWORD: ${ACCOUNT_DB_PASSWORD:?Set ACCOUNT_DB_PASSWORD}
+
+x-operational-target: &operational-target
+  OPERATIONAL_DB_HOST: operational-db
+  OPERATIONAL_DB_NAME: ${OPERATIONAL_DB_NAME:-vashaexpress_operational}
+
+x-operational: &operational
+  <<: *operational-target
+  OPERATIONAL_DB_USERNAME: ${OPERATIONAL_DB_USERNAME:?Set OPERATIONAL_DB_USERNAME}
+  OPERATIONAL_DB_PASSWORD: ${OPERATIONAL_DB_PASSWORD:?Set OPERATIONAL_DB_PASSWORD}
+
+x-after-migration: &after-migration
+  migration:
+    condition: service_completed_successfully
+
 services:
-  api:
-    build: .
-    env_file:
-      - .env.analytics
-      - path: .env
-        required: false
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+  # Account chỉ truy cập được qua mạng nội bộ riêng.
+  account-db:
+    <<: *postgres
     environment:
-      DB_HOST: ${DB_DOCKER_HOST:-host.docker.internal}
-      DE_BASE_URL: http://de-fastapi:8080
-    ports:
-      - "127.0.0.1:8000:8000"
-    networks: [default, analytics]
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+      POSTGRES_DB: ${ACCOUNT_DB_NAME:-vashaexpress_account}
+      POSTGRES_PASSWORD: ${ACCOUNT_ADMIN_PASSWORD:?Set ACCOUNT_ADMIN_PASSWORD}
+    volumes: [account_db_data:/var/lib/postgresql]
+    networks: [account]
+
+  # DE chạy trên máy host kết nối qua cổng localhost được ánh xạ bên dưới.
+  operational-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: ${OPERATIONAL_DB_NAME:-vashaexpress_operational}
+      POSTGRES_PASSWORD: ${OPERATIONAL_ADMIN_PASSWORD:?Set OPERATIONAL_ADMIN_PASSWORD}
+    volumes: [operational_db_data:/var/lib/postgresql]
+    ports: ["127.0.0.1:${OPERATIONAL_HOST_PORT:-5433}:5432"]
+
+  migration:
+    <<: *backend
+    build: .
+    networks: [account, default]
+    depends_on:
+      account-db:
+        condition: service_healthy
+      operational-db:
+        condition: service_healthy
+    environment:
+      <<: [*account, *operational]
+      ACCOUNT_ADMIN_PASSWORD: ${ACCOUNT_ADMIN_PASSWORD}
+      OPERATIONAL_ADMIN_PASSWORD: ${OPERATIONAL_ADMIN_PASSWORD}
+    # Dấu ngoặc giới hạn biến đăng nhập postgres trong bước Alembic.
+    # Sau đó script nhận lại tên và mật khẩu của tài khoản ứng dụng.
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        (
+          export ACCOUNT_DB_USERNAME=postgres ACCOUNT_DB_PASSWORD="$$ACCOUNT_ADMIN_PASSWORD"
+          export OPERATIONAL_DB_USERNAME=postgres OPERATIONAL_DB_PASSWORD="$$OPERATIONAL_ADMIN_PASSWORD"
+          python -m alembic -n account upgrade head
+          python -m alembic -n operational upgrade head
+        )
+        python -m database.scripts.setup_de_reader --runtime account
+        python -m database.scripts.setup_de_reader --runtime operational
+
+  # Sau migration, seed tài khoản và nạp đơn hàng có thể chạy song song.
+  account-seed:
+    <<: *backend
+    networks: [account]
+    depends_on: *after-migration
+    environment:
+      <<: *account
+      SEED_ADMIN_USERNAME: ${SEED_ADMIN_USERNAME:-admin}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    command: ["python", "-m", "app.db.seed"]
+
+  # Đọc CSV từ data/delivery và data/pickup ở chế độ chỉ đọc. Thêm --sync để nạp mã còn thiếu.
+  data-loader:
+    <<: *backend
+    depends_on: *after-migration
+    environment:
+      <<: *operational
+      LADE_DATA_YEAR: ${LADE_DATA_YEAR:-2022}
+    volumes:
+      - ./data:/service/data:ro
+    entrypoint: ["python", "-m", "database.scripts.init_operational"]
+
+  # Tác vụ chạy một lần để cấp quyền và thử đọc cả hai bảng bằng tài khoản DE.
+  de-reader:
+    <<: *backend
+    depends_on:
+      data-loader:
+        condition: service_completed_successfully
+    environment:
+      <<: *operational-target
+      OPERATIONAL_ADMIN_PASSWORD: ${OPERATIONAL_ADMIN_PASSWORD}
+      DE_READER_USERNAME: ${DE_READER_USERNAME:-de_reader}
+      DE_READER_PASSWORD: ${DE_READER_PASSWORD:?Set DE_READER_PASSWORD}
+    command: ["python", "-m", "database.scripts.setup_de_reader"]
+
+  api:
+    <<: *backend
+    networks: [account, default]
+    depends_on:
+      account-seed:
+        condition: service_completed_successfully
+      de-reader:
+        condition: service_completed_successfully
+    environment:
+      <<: [*account, *operational]
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ALLOWED_ORIGINS: '${ALLOWED_ORIGINS:-["http://127.0.0.1:8000","http://localhost:8000"]}'
+    ports: ["127.0.0.1:${API_HOST_PORT:-8000}:8000"]
     healthcheck:
-      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
       interval: 10s
-      timeout: 4s
-      retries: 3
+      timeout: 5s
+      retries: 5
+
 networks:
-  analytics:
-    external: true
-    name: vasha-analytics
+  account:
+    internal: true
+
+volumes:
+  account_db_data:
+  operational_db_data:

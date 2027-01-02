@@ -1,9 +1,12 @@
+# Chỉ đưa mã và cấu hình cần để build vào Docker, loại trừ .env và dữ liệu LaDe.
 *
 !requirements.txt
+!alembic.ini
 !app/
 !app/**/*.py
-!scripts/
-!scripts/**/*.py
 !database/
-!database/scripts/
-!database/scripts/*.sql
+!database/**/*.py
+!database/**/*.sql
+!database/**/*.mako
+**/__pycache__/
+**/*.pyc

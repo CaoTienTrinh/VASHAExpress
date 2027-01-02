@@ -1,13 +1,3 @@
-#Giao hàng
-delivery/delivery_cq.csv
-delivery/delivery_hz.csv
-delivery/delivery_jl.csv
-delivery/delivery_sh.csv
-delivery/delivery_yt.csv
-
-#Lấy hàng
-pickup/pickup_cq.csv
-pickup/pickup_hz.csv
-pickup/pickup_jl.csv
-pickup/pickup_sh.csv
-pickup/pickup_yt.csv
+# CSV đầu vào được cung cấp trên từng máy, không lưu trong Git.
+delivery/*.[cC][sS][vV]
+pickup/*.[cC][sS][vV]

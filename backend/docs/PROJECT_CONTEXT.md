@@ -45,7 +45,7 @@ Các nội dung này được xem xét trong hướng phát triển mở rộng 
 
 ## 4. Data Source
 
-LaDe là nguồn dữ liệu được sử dụng phục vụ quá trình phát triển và khai thác dữ liệu của hệ thống.
+Backend nạp các file CSV LaDe vào hai bảng đơn hàng của Operational Database. Đây là nguồn dữ liệu đầu vào mà Backend cung cấp cho DE thực hiện ingestion.
 
 LaDe không phải đối tượng chức năng mà người dùng cần quản lý hoặc khám phá trên nền tảng.
 
@@ -73,14 +73,16 @@ Các nhóm chịu trách nhiệm trong phạm vi chuyên môn của mình.
 
 ## 6. High-level System Data Flow
 
-Luồng xử lý dữ liệu tổng quát được định hướng như sau:
+**Phần Backend đã kiểm chứng** — LaDe CSV → Backend Data Loader → Operational Database → tài khoản DE đọc được dữ liệu.
 
-**Data Source → Ingestion → Raw Data → DE Processing → Processed Data → Data Mining / ML → Analysis & Prediction Results → Backend API → Frontend Dashboard**
+**Luồng dự kiến từ nguồn Operational** — Kết quả ingestion thực tế cần được DE xác nhận.
+
+**Operational Database → Ingestion (DE) → Raw Data → DE Processing → Processed Data → Data Mining / ML → Analysis & Prediction Results → Backend API → Frontend Dashboard**
 
 Mô tả các giai đoạn:
 
-1. **Data Source:** Tiếp nhận dữ liệu từ nguồn dữ liệu phục vụ project.
-2. **Ingestion:** Đưa dữ liệu vào hệ thống.
+1. **Data Source:** Operational cung cấp dữ liệu đơn lấy hàng và giao hàng.
+2. **Ingestion:** DE trích xuất dữ liệu từ Operational vào hệ thống dữ liệu của DE.
 3. **Raw Data:** Lưu trữ dữ liệu đầu vào trước khi được xử lý.
 4. **DE Processing:** Data Engineer thực hiện kiểm tra, làm sạch và biến đổi dữ liệu.
 5. **Processed Data:** Dữ liệu sau quá trình xử lý của DE.
@@ -108,6 +110,7 @@ Các tài liệu chuyên biệt được sử dụng để quản lý thông tin
 | `SYSTEM_SCOPE.md` | Phạm vi và chức năng của toàn bộ hệ thống. |
 | `BACKEND_CONTEXT.md` | Bối cảnh, trách nhiệm và định hướng phát triển Backend. |
 | `DATABASE_SCHEMA.md` | Thiết kế cấu trúc và quan hệ database. |
+| [DOCKER_DEPLOYMENT.md](DOCKER_DEPLOYMENT.md) | Kiến trúc Docker, nạp dữ liệu, quyền truy cập Operational và trạng thái triển khai Backend. |
 | `API_SPECIFICATION.md` | Đặc tả API của hệ thống. |
 | `AI_WORKING_GUIDELINES.md` | Quy tắc làm việc và sử dụng context của AI. |
 
